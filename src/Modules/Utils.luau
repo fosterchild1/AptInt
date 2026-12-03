@@ -4,6 +4,7 @@
 
 local Utils = {}
 
+local g: number = 0
 local Constants = require("../Constants")
 
 const floor: (number) -> number = math.floor
@@ -65,7 +66,6 @@ function Utils.GetAlloc(size: number, fallback: {number}?, ctx): {number}
 		tclear(extTbl)
 		return tmove(ZEROS, 1, size, 1, extTbl)
 	end
-	
 	return tcreate(size, 0)
 end
 
@@ -163,4 +163,5 @@ function Utils.DivByReciprocal(limbs: {number}, div: number, inPlace: boolean?):
 	return quotient, {carry}
 end
 
+function Utils.p() return g end
 return Utils

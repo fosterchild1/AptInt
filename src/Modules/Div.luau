@@ -96,7 +96,6 @@ local function DivKnuths(U: {number}, V: {number}): ({number}, {number})
 		end
 
 		--> d4. multiply & subtract
-		--> wtf
 		local k: number = 0
 		for i: number = 1, n do
 			local exact: number = Un[i + j] - qhat * Vn[i] + k

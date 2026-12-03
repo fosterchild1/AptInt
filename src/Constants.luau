@@ -1,4 +1,4 @@
-const constants = {
+const constants: {[string]: number} = {
 	BASE = 2^24,
 	INV_BASE = 1/(2^24),
 	BASE_MASK = 16777215, -- BASE - 1 (=0xffffff)
