@@ -43,54 +43,8 @@ const INV_BASE: number = Constants.INV_BASE
 -- ==========
 --> FUNCTIONS
 -- ==========
-
-function Mul.MulByInt(self: {number}, num: number): {number}
-	local result: {number} = Utils.GetAlloc(#self, self)
-	
-	local carry: number = 0
-	for i: number, limb: number in self do
-		local product: number = limb * num + carry
-
-		carry = floor(product * INV_BASE)
-		result[i] = product % BASE
-	end
-
-	if carry > 0 then
-		tinsert(result, carry)
-	end
-
-	return result
-end
-
--- Normal O(n^2) algorithm
-local function MulLimbsBasecase(self: {number}, factor: {number}): {number}
-	local selfLen: number, factorLen: number = #self, #factor
-	local len: number = selfLen + factorLen
-	local result: {number} = Utils.GetAlloc(len)
-	
-	factorLen -= 1
-	local carry: number = 0
-	for i: number = 1, len do
-		local p: number = carry
-		local iplus: number = i + 1
-		
-		for j: number = max(i - factorLen, 1), min(i, selfLen) do
-			p += self[j] * factor[iplus - j]
-		end
-
-		-- apply carry to current limb 
-		if p >= BASE then 
-			carry = p // BASE 
-			result[i] = p % BASE
-			continue
-		end 
-
-		carry = 0
-		result[i] = p
-	end
-	
-	return result
-end
+Mul.MulInt = require("@self/MulInt")
+Mul.MulBasecase = require("@self/MulBasecase")
 
 local function MulKaratsuba(x: {number}, y: {number}): {number}
 	local m2: number = (max(#x, #y) + 1)//2
@@ -205,7 +159,7 @@ function Mul.MulLimbs(self: {number}, factor: {number}): {number}
 	
 	local result: {number}
 	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
-		result = MulLimbsBasecase(self, factor)
+		result = Mul.MulBasecase(self, factor)
 	elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
 		result = MulKaratsuba(self, factor)
 	else

@@ -4,24 +4,10 @@
 
 local Pow = {}
 
-local Utils = require("./Utils")
-local Constants = require("../Constants")
 local Mul = require("./Mul")
 local Div = require("./Div")
 
-function Pow.PowByInt(limbs: {number}, exp: number): {number}
-	local result: {number} = {1}
-	while exp > 0 do
-		if exp % 2 == 1 then
-			result = Mul.MulLimbs(limbs, result)
-		end
-
-		limbs = Mul.MulLimbs(limbs, limbs)
-		exp //= 2
-	end
-
-	return result
-end
+Pow.PowInt = require("@self/PowInt")
 
 function Pow.PowLimbs(limbs: {number}, exp: {number}): {number}
 	--> exponentiation by squaring

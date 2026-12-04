@@ -126,23 +126,21 @@ local function ArgumentToAptInt(num: ValidMetamethodArgument?, errContext: strin
 		error(`attempt to perform arithmetic ({errContext}) on AptInt and {numType}`)
 	end
 	
-	local limbs: {number}, signum: number = constructor(num)
-	return setmetatable({
-		limbs = limbs,
-		signum = signum
-	}, AptInt :: AptInt) :: AptInt
+	return AptInt.new(num :: ValidConstructor)
 end
 
 local function NegateRef(n: AptInt): AptInt
 	return setmetatable({
-		limbs = n.limbs,
-		signum = -n.signum,
+		view = n.view,
+		signum = -n.signum
 	}, AptInt :: AptInt) :: AptInt
 end
 
 local function FromLimbs(limbs: {number}): AptInt
 	return setmetatable({
 		limbs = limbs,
+		viewStart = 0,
+		viewEnd = #limbs,
 		signum = #limbs == 0 and 0 or 1,
 	}, AptInt :: AptInt) :: AptInt
 end
@@ -175,7 +173,11 @@ function AptInt.new(num: ValidConstructor): AptInt
 	local limbs: {number}, signum: number = typeConstructors[typeof(num)](num)
 
 	return setmetatable({
-		limbs = limbs,
+		view = {
+			limbs = limbs,
+			viewStart = 1,
+			viewEnd = #limbs,
+		},
 		signum = signum
 	}, AptInt :: AptInt) :: AptInt
 end
@@ -186,7 +188,11 @@ AP_NEG_ONE = AptInt.new(-1)
 -- Returns a copy of the AptInt.
 function AptInt:clone(): AptInt
 	return setmetatable({
-		limbs = tclone(self.limbs),
+		view = {
+			limbs = tclone(self.limbs),
+			viewStart = self.viewStart,
+			viewEnd = self.viewEnd,
+		},
 		signum = self.signum,
 	}, AptInt :: AptInt) :: AptInt
 end

@@ -40,12 +40,21 @@ for i: number = 1, 300_000//ALLOC_POOL_SIZE do
 	tinsert(tblPools, pool)
 end
 
+const clock: () -> number = os.clock
+
 function Utils.GetAlloc(size: number, fallback: {number}?, ctx): {number}
+	const s: number = clock()
 	size = max(size, 0)
 	
 	if size < ALLOC_MIN_SIZE then
-		if fallback then return tclone(fallback) end
-		return tcreate(size, 0)
+		if fallback then 
+			local a: {number} = tclone(fallback)
+			g += clock()-s
+			return a
+		end
+		local a: {number} = tcreate(size, 0)
+		g += clock()-s
+		return a
 	end
 	
 	local idx: number = ceil(size / ALLOC_POOL_SIZE)
@@ -64,9 +73,13 @@ function Utils.GetAlloc(size: number, fallback: {number}?, ctx): {number}
 		
 		if #extTbl == size then return extTbl end -- no change needed
 		tclear(extTbl)
-		return tmove(ZEROS, 1, size, 1, extTbl)
+		local a: {number} =tmove(ZEROS, 1, size, 1, extTbl)
+		g+=clock()-s
+		return a
 	end
-	return tcreate(size, 0)
+	local a: {number} = tcreate(size, 0)
+	g+=clock()-s
+	return a
 end
 
 function Utils.ReturnAlloc(alloc: {number}): ()

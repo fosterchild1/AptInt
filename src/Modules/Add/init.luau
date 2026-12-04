@@ -7,36 +7,12 @@ local Add = {}
 local Constants = require("../Constants")
 local Utils = require("./Utils")
 
-const abs: (number) -> number = math.abs
-
-const tclone: ({number}) -> {number} = table.clone
 const tinsert: ({number}, number) -> () = table.insert
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
 
 const BASE: number = Constants.BASE
-const MIN_MINADD_OFFSET: number = Constants.MIN_MINADD_OFFSET
 
-function Add.AddByInt(self: {number}, sum: number, inPlace: boolean?): {number}
-	local result: {number} = (inPlace and self or tclone(self))
-
-	--> carry loop
-	local resultIndex: number = 1
-	while true do
-		sum += result[resultIndex] or 0
-
-		if sum >= BASE then
-			result[resultIndex] = sum - BASE
-			resultIndex += 1
-			sum = 1
-			continue
-		end
-
-		break
-	end
-	
-	result[resultIndex] = sum
-	return result
-end
+Add.AddInt = require("@self/AddInt")
 
 function Add.AddLimbs(self: {number}, term: {number}, inPlace: boolean?): {number}
 	local selfLen: number, termLen: number = #self, #term

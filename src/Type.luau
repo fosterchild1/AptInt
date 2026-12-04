@@ -1,3 +1,9 @@
+export type IntView = {
+	limbs: {number},
+	viewStart: number,
+	viewEnd: number
+}
+
 export type AptIntMetatable = {
 	read __index: AptInt,
 	read __unm: (num: AptInt) -> AptInt,
@@ -16,7 +22,7 @@ export type AptIntMetatable = {
 }
 
 export type AptIntData = {
-	limbs: {number},
+	view: IntView,
 	signum: number,
 }
 
