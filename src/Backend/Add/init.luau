@@ -21,7 +21,10 @@ function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
 	local selfLen: number, termLen: number = Utils.LenView(self), Utils.LenView(term)
 	local selfLimbs: {number}, termLimbs: {number} = self.limbs, term.limbs
 	
-	--> choose the longer number to be self
+	--> choose the longer number to be self, so loop optimizations can be done
+	--> only need to iterate min(self, term) steps while adding both number,
+	--> then from min(self-term) -> max(self, term) only add the larger number with carry
+	
 	local result: IntView
 	if selfLen < termLen then
 		result = Utils.GetAlloc(termLen, termLimbs)
@@ -31,42 +34,50 @@ function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
 		result = (inPlace and self or Utils.GetAlloc(selfLen, selfLimbs))
 	end
 	
+	--> get start indexes, subtract -1 because the loop starts at 1
+	local selfStart: number, termStart: number, resultStart: number = 
+		self.viewStart - 1, 
+		term.viewStart - 1,
+		result.viewStart - 1
+	
 	local resultLimbs: {number} = result.limbs
 	local carry: number = 0
 	
-	--> smaller number first, to avoid "or 0" inside loop
-	for i: number = term.viewStart, term.viewEnd do
-		local sum: number = carry + termLimbs[i] + selfLimbs[i]
+	--> add the smaller number first
+	for i: number = 1, termLen do
+		local sum: number = carry + termLimbs[termStart + i] + selfLimbs[selfStart + i]
 
 		if sum >= BASE then
-			resultLimbs[i] = sum - BASE
+			resultLimbs[resultStart + i] = sum - BASE
 			carry = 1
 			continue
 		end
 		
-		resultLimbs[i] = sum
+		resultLimbs[resultStart + i] = sum
 		carry = 0
 	end
 
-	--> add the larger number's extra limbs
-	for i: number = term.viewEnd + 1, self.viewEnd do
-		local sum: number = carry + selfLimbs[i]
+	--> add only the larger number's extra limbs, propagating carry
+	for i: number = termLen + 1, selfLen do
+		local sum: number = carry + selfLimbs[selfStart + i]
 		if sum >= BASE then
-			resultLimbs[i] = sum - BASE
+			resultLimbs[resultStart + i] = sum - BASE
 			carry = 1
 			continue
 		end
 
-		--> no more carry: just copy the other limbs, nothing will change
-		resultLimbs[i] = sum
+		--> no more carry: just copy the other limbs, no digit will change
+		resultLimbs[resultStart + i] = sum
 		if i < selfLen then
-			tmove(selfLimbs, i + 1, selfLen, i + 1, resultLimbs)
+			local startIdx: number = resultStart + i + 1
+			tmove(selfLimbs, startIdx, selfLen, startIdx, resultLimbs)
 		end
 		return result
 	end
-
+	
+	--> carry the carry
 	if carry > 0 then 
-		resultLimbs[self.viewEnd + 1] = carry 
+		resultLimbs[resultStart + selfLen + 1] = carry 
 		result.viewEnd += 1
 	end
 	return result

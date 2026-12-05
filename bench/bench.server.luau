@@ -53,13 +53,15 @@ local function BenchFunc(name: string, fn: (AptInt, AptInt) -> ()): ()
 			int1.signum = 1
 		end
 		
-		local iters: number = (digitCount < 5000 and 150 or 15)
+		local iters: number = (digitCount < 5000 and 1500 or 15)
 		
 		local times: {number} = {}
 		for i: number = 1, iters do
 			start = clock()		
 			fn(int1, int2)
 			insert(times, clock()-start)
+			
+			if i % 10 == 0 then task.wait() end
 		end
 		
 		local avgTime = 0; for i, v in times do avgTime += v end; avgTime /= iters
@@ -71,16 +73,16 @@ local function BenchFunc(name: string, fn: (AptInt, AptInt) -> ()): ()
 	end
 end
 
---[[task.wait(5)
+task.wait(5)
 BenchFunc("addBench", function(int1: AptInt, int2: AptInt)
 	int1:AddRaw(int2)
 end)
-
+--[[
 BenchFunc("subBench", function(int1: AptInt, int2: AptInt)
 	int1:SubtractRaw(int2)
 end)]]
 
-task.wait(5)
+--[[task.wait(5)
 BenchFunc("mulBench", function(int1: AptInt, int2: AptInt)
 	int1:MultiplyRaw(int2)
 end)

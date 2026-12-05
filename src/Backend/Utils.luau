@@ -95,10 +95,13 @@ function Utils.ReturnAlloc(alloc: {number}): ()
 	tinsert(pool, alloc)
 end
 
-function Utils.StripLeadingZeros(array: {number}): ()
-	local len: number = #array
-	while len > 0 and array[len] == 0 do
-		array[len] = nil
+function Utils.StripLeadingZeros(self: IntView): ()
+	local limbs: {number} = self.limbs
+	local len: number = Utils.LenView(self)
+	local start: number = self.viewStart
+	
+	while len > 0 and limbs[start + len] == 0 do
+		limbs[start + len] = nil
 		len -= 1
 	end
 end

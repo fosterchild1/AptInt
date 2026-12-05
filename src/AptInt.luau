@@ -178,7 +178,7 @@ function AptInt:Negate(inPlace: boolean): AptInt
 		self.signum = -self.signum
 		return self
 	end
-
+	
 	local negated: AptInt = self:clone()
 	negated.signum = -negated.signum
 	return negated
@@ -189,41 +189,7 @@ end
 -- =====================
 
 AptInt.AddRaw = Intermediate.Add
-
--- Returns an AptInt equal to <code>a - b</code>.
-function AptInt:SubtractRaw(term: AptInt, inPlace: boolean?): AptInt
-	local selfSign: number, termSign: number = self.signum, term.signum
-
-	--> CASES
-	if termSign == 0 then -- b - 0 = 0
-		return (inPlace and self or self:clone())
-	elseif selfSign == 0 then -- 0 - b = -b
-		local negated = term:Negate()
-		if inPlace then
-			self.limbs, self.signum = negated.limbs, -termSign
-			return self
-		end
-
-		return negated
-	elseif termSign == -1 and selfSign == 1 then -- a-(-b) = a+b
-		return self:AddRaw(NegateRef(term), inPlace)
-	elseif termSign == -1 and selfSign == -1 then -- (-a-(-b)) = b-a
-		return (NegateRef(self):SubtractRaw(NegateRef(term), inPlace)):Negate(true)
-	end
-
-	if self:LowerThanRaw(term) then
-		local result: AptInt = term:SubtractRaw(self):Negate(true)
-		if inPlace then
-			self.limbs, self.signum = result.limbs, result.signum
-			return self
-		end
-
-		return result
-	end
-	
-	local resultLimbs: {number} = Sub.SubLimbs(self.limbs, term.limbs, inPlace)
-	return (inPlace and self or FromLimbs(resultLimbs))
-end
+AptInt.SubtractRaw = Intermediate.Sub
 
 -- Returns an AptInt equal to <code>a * b</code>.
 function AptInt:MultiplyRaw(factor: AptInt): AptInt
@@ -451,23 +417,7 @@ function AptInt:EqualsRaw(num: AptInt): boolean
 	return Cmp.Equals(self.limbs, num.limbs)
 end
 
--- Returns true if <code>self < num</code>.
-function AptInt:LowerThanRaw(num: AptInt): boolean
-	local selfSign: number, numSign: number = self.signum, num.signum
-
-	--> check sign
-	if selfSign < numSign then
-		return true
-	elseif selfSign > numSign then
-		return false
-	end
-
-	if selfSign == -1 then
-		return Cmp.LowerThan(num.limbs, self.limbs)
-	end
-
-	return Cmp.LowerThan(self.limbs, num.limbs)
-end
+AptInt.LowerThanRaw = Intermediate.LowerThanRaw
 
 -- Returns true if <code>self <= num</code>.
 function AptInt:LowerOrEqualToRaw(num: AptInt): boolean
