@@ -4,8 +4,10 @@
 
 local Utils = {}
 
-local g: number = 0
 local Constants = require("../Constants")
+local Types = require("../Types")
+
+type IntView = Types.IntView
 
 const floor: (number) -> number = math.floor
 const ceil: (number) -> number = math.ceil
@@ -42,19 +44,15 @@ end
 
 const clock: () -> number = os.clock
 
-function Utils.GetAlloc(size: number, fallback: {number}?, ctx): {number}
+local function GetLimbsAlloc(size: number, fallback: {number}?): {number}
 	const s: number = clock()
 	size = max(size, 0)
 	
 	if size < ALLOC_MIN_SIZE then
 		if fallback then 
-			local a: {number} = tclone(fallback)
-			g += clock()-s
-			return a
+			return tclone(fallback)
 		end
-		local a: {number} = tcreate(size, 0)
-		g += clock()-s
-		return a
+		return tcreate(size, 0)
 	end
 	
 	local idx: number = ceil(size / ALLOC_POOL_SIZE)
@@ -73,13 +71,18 @@ function Utils.GetAlloc(size: number, fallback: {number}?, ctx): {number}
 		
 		if #extTbl == size then return extTbl end -- no change needed
 		tclear(extTbl)
-		local a: {number} =tmove(ZEROS, 1, size, 1, extTbl)
-		g+=clock()-s
-		return a
+		return tmove(ZEROS, 1, size, 1, extTbl)
 	end
-	local a: {number} = tcreate(size, 0)
-	g+=clock()-s
-	return a
+
+	return tcreate(size, 0)
+end
+
+function Utils.GetAlloc(size: number, fallback: {number}?): IntView
+	return {
+		limbs = GetLimbsAlloc(size, fallback),
+		viewStart = 0,
+		viewEnd = 0
+	}
 end
 
 function Utils.ReturnAlloc(alloc: {number}): ()
@@ -176,5 +179,16 @@ function Utils.DivByReciprocal(limbs: {number}, div: number, inPlace: boolean?):
 	return quotient, {carry}
 end
 
-function Utils.p() return g end
+function Utils.LenView(view: IntView): number
+	return view.viewEnd - view.viewStart + 1
+end
+
+function Utils.CloneView(view: IntView): IntView
+	return {
+		limbs = tclone(view.limbs),
+		viewStart = view.viewStart,
+		viewEnd = view.viewEnd
+	}
+end
+
 return Utils

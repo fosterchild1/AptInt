@@ -6,6 +6,9 @@ local Add = {}
 
 local Constants = require("../Constants")
 local Utils = require("./Utils")
+local Types = require("../Type")
+
+type IntView = Types.IntView
 
 const tinsert: ({number}, number) -> () = table.insert
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
@@ -14,52 +17,55 @@ const BASE: number = Constants.BASE
 
 Add.AddInt = require("@self/AddInt")
 
-function Add.AddLimbs(self: {number}, term: {number}, inPlace: boolean?): {number}
-	local selfLen: number, termLen: number = #self, #term
-
+function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
+	local selfLen: number, termLen: number = Utils.Len(self), Utils.Len(term)
+	local selfLimbs: {number}, termLimbs: {number} = self.limbs, term.limbs
+	
 	--> choose the longer number to be self
-	local result: {number}
+	local result: IntView
 	if selfLen < termLen then
-		result = Utils.GetAlloc(termLen, term)
+		result = Utils.GetAlloc(termLen, termLimbs)
 		self, term = term, self
 		selfLen, termLen = termLen, selfLen
 	else
-		result = (inPlace and self or Utils.GetAlloc(selfLen, self))
+		result = (inPlace and self or Utils.GetAlloc(selfLen, selfLimbs))
 	end
-
+	
+	local resultLimbs: {number} = result.limbs
+	local carry: number = 0
+	
 	--> smaller number first, to avoid "or 0" inside loop
-	local sum: number = 0
-	for i: number, termLimb: number in term do
-		sum += termLimb + self[i]
+	for i: number = term.viewStart, term.viewEnd do
+		local sum: number = carry + termLimbs[i] + selfLimbs[i]
 
 		if sum >= BASE then
-			result[i] = sum - BASE
-			sum = 1
+			resultLimbs[i] = sum - BASE
+			carry = 1
 			continue
 		end
-
-		result[i] = sum
-		sum = 0
+		
+		resultLimbs[i] = sum
+		carry = 0
 	end
 
 	--> add the larger number's extra limbs
-	for i: number = termLen + 1, selfLen do
-		sum += self[i]
+	for i: number = term.viewEnd + 1, self.viewEnd do
+		local sum: number = carry + selfLimbs[i]
 		if sum >= BASE then
-			result[i] = sum - BASE
-			sum = 1
+			resultLimbs[i] = sum - BASE
+			carry = 1
 			continue
 		end
 
 		--> no more carry: just copy the other limbs, nothing will change
-		result[i] = sum
+		resultLimbs[i] = sum
 		if i < selfLen then
-			tmove(self, i + 1, selfLen, i + 1, result)
+			tmove(selfLimbs, i + 1, selfLen, i + 1, resultLimbs)
 		end
 		return result
 	end
 
-	if sum > 0 then tinsert(result, sum) end
+	if carry > 0 then tinsert(resultLimbs, carry) end
 	return result
 end
 

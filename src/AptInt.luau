@@ -63,7 +63,7 @@ local AP_NEG_ONE: AptInt
 
 --> CONSTRUCTOR
 local typeConstructors: {[string]: (any) -> ({number}, number)} = {
-	["string"] = Radix.fromString,
+	["string"] = Radix.FromString,
 
 	["number"] = function(num: number): ({number}, number)
 		if num == 0 then
@@ -189,7 +189,7 @@ AP_NEG_ONE = AptInt.new(-1)
 function AptInt:clone(): AptInt
 	return setmetatable({
 		view = {
-			limbs = tclone(self.limbs),
+			limbs = tclone(self.view.limbs),
 			viewStart = self.viewStart,
 			viewEnd = self.viewEnd,
 		},
@@ -223,7 +223,7 @@ function AptInt:AddRaw(term: AptInt, inPlace: boolean?): AptInt
 	elseif selfSign == 0 then
 		local clone: AptInt = term:clone()
 		if inPlace then 
-			self.limbs, self.signum = clone.limbs, clone.signum
+			self.view.limbs, self.signum = clone.view.limbs, clone.signum
 		end
 
 		return term
@@ -233,7 +233,7 @@ function AptInt:AddRaw(term: AptInt, inPlace: boolean?): AptInt
 		return self:SubtractRaw(NegateRef(term), inPlace)
 	end
 	
-	local resultLimbs: {number} = Add.AddLimbs(self.limbs, term.limbs, inPlace)
+	local resultLimbs: {number} = Add.AddLimbs(self.view.limbs, term.view.limbs, inPlace)
 	local result: AptInt = (inPlace and self or FromLimbs(resultLimbs))
 	result.signum = selfSign -- keep sign for same-sign additions
 	return result
@@ -249,7 +249,7 @@ function AptInt:SubtractRaw(term: AptInt, inPlace: boolean?): AptInt
 	elseif selfSign == 0 then -- 0 - b = -b
 		local negated = term:Negate()
 		if inPlace then
-			self.limbs, self.signum = negated.limbs, -termSign
+			self.view.limbs, self.signum = negated.view.limbs, -termSign
 			return self
 		end
 
@@ -263,14 +263,14 @@ function AptInt:SubtractRaw(term: AptInt, inPlace: boolean?): AptInt
 	if self:LowerThanRaw(term) then
 		local result: AptInt = term:SubtractRaw(self):Negate(true)
 		if inPlace then
-			self.limbs, self.signum = result.limbs, result.signum
+			self.view.limbs, self.signum = result.view.limbs, result.signum
 			return self
 		end
 
 		return result
 	end
 	
-	local resultLimbs: {number} = Sub.SubLimbs(self.limbs, term.limbs, inPlace)
+	local resultLimbs: {number} = Sub.SubLimbs(self.view.limbs, term.view.limbs, inPlace)
 	return (inPlace and self or FromLimbs(resultLimbs))
 end
 
@@ -283,14 +283,14 @@ function AptInt:MultiplyRaw(factor: AptInt): AptInt
 		return FromLimbs({})
 	end
 	
-	local factorLimbs: {number} = factor.limbs
+	local factorLimbs: {number} = factor.view.limbs
 	
 	--> single limb multiplication
 	local resultLimbs: {number}
 	if #factorLimbs == 1 then
-		resultLimbs = Mul.MulByInt(self.limbs, factorLimbs[1])
+		resultLimbs = Mul.MulInt(self.view.limbs, factorLimbs[1])
 	else
-		resultLimbs = Mul.MulLimbs(self.limbs, factorLimbs)
+		resultLimbs = Mul.MulLimbs(self.view.limbs, factorLimbs)
 	end
 	
 	local result: AptInt = FromLimbs(resultLimbs)
@@ -304,7 +304,7 @@ function AptInt:DivideRaw(divisor: AptInt): (AptInt, AptInt)
 	local sameSign: boolean = divSign == selfSign
 	
 	--> CASES
-	local U: {number}, V: {number} = self.limbs, divisor.limbs
+	local U: {number}, V: {number} = self.view.limbs, divisor.view.limbs
 	if divSign == 0 or selfSign == 0 then -- division by 0
 		return FromLimbs({}), FromLimbs({})
 	end
@@ -337,7 +337,7 @@ function AptInt:DivideRaw(divisor: AptInt): (AptInt, AptInt)
 	remainder = CorrectRemainder(self, divisor, remainder)
 	if not sameSign and #remLimbs > 0 then
 		--> floor semantics: mixed-sign non-exact division needs one extra step
-		Add.AddByInt(quotient.limbs, 1, true)
+		Add.AddInt(quotient.view.limbs, 1, true)
 	end
 
 	quotient.signum = sameSign and 1 or -1
@@ -346,7 +346,7 @@ end
 
 -- Returns a new AptInt equal to <code>a % b</code>.
 function AptInt:ModRaw(div: AptInt): AptInt
-	local divLimbs: {number}, selfLimbs: {number} = div.limbs, self.limbs
+	local divLimbs: {number}, selfLimbs: {number} = div.view.limbs, self.view.limbs
 	local divLen: number = #divLimbs
 
 	local selfSign: number, divSign: number = self.signum, div.signum
@@ -379,7 +379,7 @@ end
 -- Returns a new AptInt equal to <code>a ^ b</code>.
 function AptInt:PowRaw(pow: AptInt): AptInt
 	local selfSign: number, powSign: number = self.signum, pow.signum
-	local selfLimbs: {number}, powLimbs: {number} = self.limbs, pow.limbs
+	local selfLimbs: {number}, powLimbs: {number} = self.view.limbs, pow.view.limbs
 	
 	local powLen: number = #powLimbs
 	local oddPow: boolean = powLen > 0 and powLimbs[1] % 2 == 1
@@ -404,7 +404,7 @@ function AptInt:PowRaw(pow: AptInt): AptInt
 
 	local resultLimbs: {number}
 	if powLen == 1 then -- single-limb exponentiation
-		resultLimbs =  Pow.PowByInt(selfLimbs, powLimbs[1])
+		resultLimbs =  Pow.PowInt(selfLimbs, powLimbs[1])
 	else
 		resultLimbs = Pow.PowLimbs(selfLimbs, tclone(powLimbs))
 	end
@@ -425,7 +425,7 @@ function AptInt:sqrt(): AptInt
 		return FromLimbs({})
 	end
 	
-	return FromLimbs(Sqrt.ISqrtLimbs(self.limbs))
+	return FromLimbs(Sqrt.ISqrtLimbs(self.view.limbs))
 end
 
 -- ==============
@@ -438,13 +438,13 @@ function AptInt:ToString(): string
 		return "0"
 	end
 	
-	local absValue: string = Radix.ToString(self.limbs)
+	local absValue: string = Radix.ToString(self.view.limbs)
 	return self.signum == 1 and absValue or `-{absValue}`
 end
 
 -- Returns a double equal to <code>tonumber(x)</code>
 function AptInt:ToNumber(): number
-	if #(self :: AptInt).limbs >= MAX_TONUMBER_LEN then
+	if #(self :: AptInt).view.limbs >= MAX_TONUMBER_LEN then
 		return math.huge * (self :: AptInt).signum
 	end
 	
@@ -497,7 +497,7 @@ function AptInt:EqualsRaw(num: AptInt): boolean
 		return false
 	end
 
-	return Cmp.Equals(self.limbs, num.limbs)
+	return Cmp.Equals(self.view.limbs, num.view.limbs)
 end
 
 -- Returns true if <code>self < num</code>.
@@ -512,10 +512,10 @@ function AptInt:LowerThanRaw(num: AptInt): boolean
 	end
 
 	if selfSign == -1 then
-		return Cmp.LowerThan(num.limbs, self.limbs)
+		return Cmp.LowerThan(num.view.limbs, self.view.limbs)
 	end
 
-	return Cmp.LowerThan(self.limbs, num.limbs)
+	return Cmp.LowerThan(self.view.limbs, num.view.limbs)
 end
 
 -- Returns true if <code>self <= num</code>.
@@ -530,10 +530,10 @@ function AptInt:LowerOrEqualToRaw(num: AptInt): boolean
 	end
 
 	if selfSign == -1 then
-		return Cmp.LowerOrEqualTo(num.limbs, self.limbs)
+		return Cmp.LowerOrEqualTo(num.view.limbs, self.view.limbs)
 	end
 	
-	return Cmp.LowerOrEqualTo(self.limbs, num.limbs)
+	return Cmp.LowerOrEqualTo(self.view.limbs, num.view.limbs)
 end
 
 -- ================
@@ -548,7 +548,7 @@ function AptInt:LeftShift(n: number): AptInt
 		return FromLimbs({})
 	end
 
-	local shifted: AptInt = FromLimbs(tmove(self.limbs, 1, #self.limbs, n+1, tcreate(n, 0)))
+	local shifted: AptInt = FromLimbs(tmove(self.view.limbs, 1, #self.view.limbs, n+1, tcreate(n, 0)))
 	shifted.signum = selfSign
 	return shifted
 end
@@ -556,12 +556,12 @@ end
 -- Returns a new AptInt equal to <code>self/BASE<sup>n</sup></code>
 function AptInt:RightShift(n: number): AptInt
 	local selfSign: number = self.signum
-	local limbLen: number = #self.limbs
+	local limbLen: number = #self.view.limbs
 	if selfSign == 0 or n >= limbLen then
 		return FromLimbs({})
 	end
 
-	local shifted: AptInt = FromLimbs(tmove(self.limbs, n+1, limbLen, 1, {}))
+	local shifted: AptInt = FromLimbs(tmove(self.view.limbs, n+1, limbLen, 1, {}))
 	shifted.signum = selfSign
 	return shifted
 end
@@ -641,7 +641,7 @@ end
 AptInt.__len = function(n: AptInt): number
 	if n.signum == 0 then return 0 end
 	
-	local limbs: {number} = n.limbs
+	local limbs: {number} = n.view.limbs
 	local len: number = #limbs
 	
 	if len == 1 then

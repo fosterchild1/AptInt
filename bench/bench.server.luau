@@ -71,23 +71,25 @@ local function BenchFunc(name: string, fn: (AptInt, AptInt) -> ()): ()
 	end
 end
 
+--[[task.wait(5)
 BenchFunc("addBench", function(int1: AptInt, int2: AptInt)
 	int1:AddRaw(int2)
 end)
 
 BenchFunc("subBench", function(int1: AptInt, int2: AptInt)
 	int1:SubtractRaw(int2)
-end)
+end)]]
 
---task.wait(8)
+task.wait(5)
 BenchFunc("mulBench", function(int1: AptInt, int2: AptInt)
 	int1:MultiplyRaw(int2)
 end)
-
-BenchFunc("divBench", function(int1: AptInt, int2: AptInt)
+local a = require(game.ReplicatedStorage.AptInt.Modules.Utils)
+print(a.p())
+--[[BenchFunc("divBench", function(int1: AptInt, int2: AptInt)
 	int1:DivideRaw(int2)
 end)
 
 BenchFunc("sqrtBench", function(int1: AptInt, int2: AptInt)
 	int1:sqrt()
-end)
+end)]]
