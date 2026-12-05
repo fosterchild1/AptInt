@@ -97,13 +97,15 @@ end
 
 function Utils.StripLeadingZeros(self: IntView): ()
 	local limbs: {number} = self.limbs
-	local len: number = Utils.LenView(self)
 	local start: number = self.viewStart
 	
-	while len > 0 and limbs[start + len] == 0 do
-		limbs[start + len] = nil
-		len -= 1
+	local endIdx: number = self.viewEnd
+	while endIdx >= start and limbs[endIdx] == 0 do
+		limbs[endIdx] = nil
+		endIdx -= 1
 	end
+	
+	self.viewEnd = endIdx
 end
 
 --> get lower n limbs

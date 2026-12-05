@@ -350,14 +350,7 @@ end
 -- ==============
 
 -- Returns a new string representation of an AptInt
-function AptInt:ToString(): string
-	if self.signum == 0 then
-		return "0"
-	end
-	
-	local absValue: string = Radix.ToString(self.limbs)
-	return self.signum == 1 and absValue or `-{absValue}`
-end
+AptInt.ToString = Intermediate.ToString
 
 -- Returns a double equal to <code>tonumber(x)</code>
 function AptInt:ToNumber(): number

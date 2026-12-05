@@ -14,6 +14,7 @@ const tinsert: ({number}, number) -> () = table.insert
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
 
 const BASE: number = Constants.BASE
+const INV_BASE: number = Constants.INV_BASE
 
 Add.AddInt = require("@self/AddInt")
 
@@ -69,8 +70,9 @@ function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
 		--> no more carry: just copy the other limbs, no digit will change
 		resultLimbs[resultStart + i] = sum
 		if i < selfLen then
-			local startIdx: number = resultStart + i + 1
-			tmove(selfLimbs, startIdx, selfLen, startIdx, resultLimbs)
+			local startIdx: number = selfStart + i + 1
+			local endIdx: number = resultStart + i + 1
+			tmove(selfLimbs, startIdx, selfStart + selfLen, endIdx, resultLimbs)
 		end
 		return result
 	end

@@ -5,6 +5,7 @@ local Intermediate = {}
 
 local Add = require("./Backend/Add")
 local Sub = require("./Backend/Sub")
+local Radix = require("./Backend/Radix")
 local Cmp = require("./Backend/Cmp")
 local Types = require("./Types")
 
@@ -32,12 +33,22 @@ local function ToView(limbs: {number}): IntView
 end
 
 local function FromView(view: IntView): AptInt
-	local limbs: {number} = {}
-	tmove(view.limbs, view.viewStart, view.viewEnd, 1, limbs)
+	local viewStart: number, viewEnd: number = view.viewStart, view.viewEnd
 	
+	local signum: number = ((viewEnd - viewStart + 1) == 0 and 0 or 1)
+	
+	--> if it spans the whole view, doesnt need cropping
+	if viewStart == 1 and viewEnd == #view.limbs then
+		return setmetatable({
+			limbs = view.limbs,
+			signum = signum
+		}, APTINT_MTBL :: never) :: AptInt
+	end
+	
+	--> needs to be cropped, view is only a part of limbs
 	return setmetatable({
-		limbs = limbs,
-		signum = #limbs == 0 and 0 or 1,
+		limbs = tmove(view.limbs, viewStart, viewEnd, 1, {}),
+		signum = signum,
 	}, APTINT_MTBL :: never) :: AptInt
 end
 
@@ -129,6 +140,16 @@ function Intermediate.LowerThanRaw(self: AptInt, num: AptInt): boolean
 	end
 
 	return Cmp.LowerThan(ToView(self.limbs), ToView(num.limbs))
+end
+
+-- Returns a new string representation of an AptInt
+function Intermediate.ToString(self: AptInt): string
+	if self.signum == 0 then
+		return "0"
+	end
+
+	local absValue: string = Radix.ToString(ToView(self.limbs))
+	return self.signum == 1 and absValue or `-{absValue}`
 end
 
 function Intermediate.GiveMetatable(metatable: Types.AptIntMetatable)
