@@ -6,7 +6,7 @@ local Add = {}
 
 local Constants = require("../Constants")
 local Utils = require("./Utils")
-local Types = require("../Type")
+local Types = require("../Types")
 
 type IntView = Types.IntView
 
@@ -18,7 +18,7 @@ const BASE: number = Constants.BASE
 Add.AddInt = require("@self/AddInt")
 
 function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
-	local selfLen: number, termLen: number = Utils.Len(self), Utils.Len(term)
+	local selfLen: number, termLen: number = Utils.LenView(self), Utils.LenView(term)
 	local selfLimbs: {number}, termLimbs: {number} = self.limbs, term.limbs
 	
 	--> choose the longer number to be self
@@ -65,7 +65,10 @@ function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
 		return result
 	end
 
-	if carry > 0 then tinsert(resultLimbs, carry) end
+	if carry > 0 then 
+		resultLimbs[self.viewEnd + 1] = carry 
+		result.viewEnd += 1
+	end
 	return result
 end
 

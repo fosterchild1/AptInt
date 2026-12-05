@@ -21,7 +21,7 @@ const tcreate: (number, number) -> {number} = table.create
 return function(n: {number}) : {number}
 	local prev2: {number} = {1}
 
-	-- local prev1 = AP_ONE:LeftShift((#n.view.limbs-1)//2) -- initial guess
+	-- local prev1 = AP_ONE:LeftShift((#n.limbs-1)//2) -- initial guess
 	local prev1: {number} = tcreate(#n//2, 0)-- ^^
 	prev1[#prev1] = 1
 

@@ -27,8 +27,8 @@ return function(U: {number}, V: {number}): ({number}, {number})
 	--> d1. normalize (get Vn and Un)
 	local D: number = BASE // (V[n] + 1)
 
-	local Un: {number} = Mul.MulByInt(U, D)
-	local Vn: {number} = Mul.MulByInt(V, D)
+	local Un: {number} = Mul.MulInt(U, D)
+	local Vn: {number} = Mul.MulInt(V, D)
 
 	local Vnn: number = Vn[n]
 	local penultimateVn: number = Vn[n-1] or 0

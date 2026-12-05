@@ -30,5 +30,6 @@ return function(self: IntView, sum: number, inPlace: boolean?): IntView
 		break
 	end
 	
+	if carry > 0 then resultLimbs[result.viewEnd + 1] = carry end
 	return result
 end

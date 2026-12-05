@@ -80,8 +80,8 @@ end
 function Utils.GetAlloc(size: number, fallback: {number}?): IntView
 	return {
 		limbs = GetLimbsAlloc(size, fallback),
-		viewStart = 0,
-		viewEnd = 0
+		viewStart = 1,
+		viewEnd = size
 	}
 end
 

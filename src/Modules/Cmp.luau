@@ -6,9 +6,12 @@ local Cmp = {}
 
 local Utils = require("./Utils")
 local Constants = require("../Constants")
+local Types = require("../Types")
 
-function Cmp.LowerThan(x: {number}, y: {number}): boolean
-	local xLen: number, yLen: number = #x, #y
+type IntView = Types.IntView
+
+function Cmp.LowerThan(x: IntView , y: IntView): boolean
+	local xLen: number, yLen: number = Utils.LenView(x), Utils.LenView(y)
 	
 	if xLen < yLen then
 		return true
@@ -16,8 +19,9 @@ function Cmp.LowerThan(x: {number}, y: {number}): boolean
 		return false
 	end
 	
-	for i: number = xLen, 1, -1 do
-		local xLimb: number, yLimb: number = x[i], y[i]
+	local xLimbs: {number}, yLimbs: {number} = x.limbs, y.limbs
+	for i: number = x.viewEnd, x.viewStart, -1 do
+		local xLimb: number, yLimb: number = xLimbs[i], yLimbs[i]
 		if xLimb == yLimb then continue end
 		
 		return xLimb < yLimb
@@ -26,16 +30,18 @@ function Cmp.LowerThan(x: {number}, y: {number}): boolean
 	return false 
 end
 
-function Cmp.LowerOrEqualTo(x: {number}, y: {number}): boolean
-	local xLen: number, yLen: number = #x, #y
+function Cmp.LowerOrEqualTo(x: IntView, y: IntView): boolean
+	local xLen: number, yLen: number = Utils.LenView(x), Utils.LenView(y)
+	
 	if xLen < yLen then
 		return true
 	elseif xLen > yLen then
 		return false
 	end
-
-	for i: number = xLen, 1, -1 do
-		local xLimb: number, yLimb: number = x[i], y[i]
+	
+	local xLimbs: {number}, yLimbs: {number} = x.limbs, y.limbs
+	for i: number = x.viewEnd, x.viewStart, -1 do
+		local xLimb: number, yLimb: number = xLimbs[i], yLimbs[i]
 		if xLimb == yLimb then continue end
 		
 		return xLimb < yLimb
@@ -44,28 +50,30 @@ function Cmp.LowerOrEqualTo(x: {number}, y: {number}): boolean
 	return true 
 end
 
-function Cmp.Equals(x: {number}, y: {number}): boolean
-	if #x ~= #y then
+function Cmp.Equals(x: IntView, y: IntView): boolean
+	if Utils.LenView(x) ~= Utils.LenView(y) then
 		return false
 	end
-
-	for i: number, xLimb: number in x do
-		if xLimb ~= y[i] then return false end
+	
+	local xLimbs: {number}, yLimbs: {number} = x.limbs, y.limbs
+	for i: number = x.viewStart, x.viewEnd do
+		if xLimbs[i] ~= yLimbs[i] then return false end
 	end
 
 	return true 
 end
 
-function Cmp.Compare(x: {number}, y: {number}): number
-	local xLen: number, yLen: number = #x, #y
+function Cmp.Compare(x: IntView, y: IntView): number
+	local xLen: number, yLen: number = Utils.LenView(x), Utils.LenView(y)
 	if xLen < yLen then
 		return -1
 	elseif xLen > yLen then
 		return 1
 	end
 	
-	for i: number = xLen, 1, -1 do
-		local xLimb: number, yLimb: number = x[i], y[i]
+	local xLimbs: {number}, yLimbs: {number} = x.limbs, y.limbs
+	for i: number = x.viewEnd, x.viewStart, -1 do
+		local xLimb: number, yLimb: number = xLimbs[i], yLimbs[i]
 		if xLimb == yLimb then continue end
 		return xLimb > yLimb and 1 or -1
 	end

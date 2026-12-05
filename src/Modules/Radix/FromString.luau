@@ -32,11 +32,16 @@ return function(str: string): ({number}, number)
 	--> Algorithm 1.25: FastIntegerInput
 	--> https://maths-people.anu.edu.au/~brent/pd/mca-cup-0.5.9.pdf
 	if str == "0" then return {}, 0 end
+	
 	--> KEEP IN MIND: l = bigint array, b = also bigint
 
 	local isNegative: boolean = str:sub(1, 1) == "-"
 	if isNegative then
 		str = str:sub(2)
+	end
+	
+	if #str <= 7 then
+		return {tonumber(str) :: number}, isNegative and -1 or 1
 	end
 
 	--> l = [val(s_0), val(s_1) ... val(s_m-1)]
