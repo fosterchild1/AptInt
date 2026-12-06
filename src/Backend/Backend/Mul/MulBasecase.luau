@@ -4,6 +4,9 @@
 
 local Utils = require("../Utils")
 local Constants = require("../../Constants")
+local Types = require("../../Types")
+
+type IntView = Types.IntView
 
 -- ================================
 --> OPTIMIAZTION FUNCTION CONSTANTS
@@ -19,10 +22,16 @@ const min: (number, number) -> number = math.min
 const BASE: number = Constants.BASE
 
 -- Normal O(n^2) algorithm
-return function(self: {number}, factor: {number}): {number}
-	local selfLen: number, factorLen: number = #self, #factor
+return function(self: IntView, factor: IntView, result: IntView): IntView
+	local selfLen: number, factorLen: number = Utils.LenView(self), Utils.LenView(factor)
+	local selfStart: number, factorStart: number = self.viewStart - 1, factor.viewStart - 1
+	
+	local selfLimbs: {number}, factorLimbs: {number}, resultLimbs: {number} = 
+		self.limbs, 
+		factor.limbs,
+		result.limbs
+	
 	local len: number = selfLen + factorLen
-	local result: {number} = Utils.GetAlloc(len)
 
 	factorLen -= 1
 	local carry: number = 0
@@ -31,18 +40,18 @@ return function(self: {number}, factor: {number}): {number}
 		local iplus: number = i + 1
 
 		for j: number = max(i - factorLen, 1), min(i, selfLen) do
-			p += self[j] * factor[iplus - j]
+			p += selfLimbs[selfStart + j] * factorLimbs[factorStart + iplus - j]
 		end
 
 		-- apply carry to current limb 
 		if p >= BASE then 
 			carry = p // BASE 
-			result[i] = p % BASE
+			resultLimbs[i] = p % BASE
 			continue
 		end 
 
 		carry = 0
-		result[i] = p
+		resultLimbs[i] = p
 	end
 
 	return result

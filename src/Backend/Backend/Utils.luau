@@ -44,14 +44,11 @@ end
 
 const clock: () -> number = os.clock
 
-local function GetLimbsAlloc(size: number, fallback: {number}?): {number}
+local function GetLimbsAlloc(size: number): {number}
 	const s: number = clock()
 	size = max(size, 0)
 
 	if size < ALLOC_MIN_SIZE then
-		if fallback then 
-			return tclone(fallback)
-		end
 		return tcreate(size, 0)
 	end
 
@@ -77,9 +74,9 @@ local function GetLimbsAlloc(size: number, fallback: {number}?): {number}
 	return tcreate(size, 0)
 end
 
-function Utils.GetAlloc(size: number, fallback: {number}?): IntView
+function Utils.GetAlloc(size: number): IntView
 	return {
-		limbs = GetLimbsAlloc(size, fallback),
+		limbs = GetLimbsAlloc(size),
 		viewStart = 1,
 		viewEnd = size
 	}
@@ -163,25 +160,24 @@ function Utils.DivByInt(limbs: {number}, div: number, inPlace: boolean?): ({numb
 end
 
 
-function Utils.DivByReciprocal(limbs: {number}, div: number, inPlace: boolean?): ({number}, {number})
-	local quotient: {number} = (inPlace and limbs or Utils.GetAlloc(#limbs, limbs))
-
+function Utils.DivByReciprocal(self: IntView, div: number, inPlace: boolean?): IntView
+	local quotient: IntView = (inPlace and self or Utils.GetAlloc(Utils.LenView(self)))
+	local quotStart: number = quotient.viewStart
+	local selfLimbs: {number}, quotLimbs: {number} = quotient.limbs, self.limbs
+	
 	local invDiv: number = 1/div
 	local carry: number = 0
-	for i: number = #limbs, 1, -1 do
-		local x: number = limbs[i] + carry * BASE
+	
+	for i: number = self.viewEnd, self.viewStart, -1 do
+		local x: number = selfLimbs[i] + carry * BASE
 		local qDigit: number = floor(x * invDiv)
 
 		carry = x - qDigit * div
-		quotient[i] = qDigit
+		quotLimbs[quotStart + i] = qDigit
 	end
 
 	Utils.StripLeadingZeros(quotient)
-	if carry == 0 then
-		return quotient, {}
-	end
-
-	return quotient, {carry}
+	return quotient
 end
 
 function Utils.LenView(view: IntView): number

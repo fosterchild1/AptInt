@@ -9,6 +9,9 @@ local Constants = require("../Constants")
 local Add = require("./Add")
 local Sub = require("./Sub")
 local Cmp = require("./Cmp")
+local Types = require("../Types")
+
+type IntView = Types.IntView
 
 -- ================================
 --> OPTIMIAZTION FUNCTION CONSTANTS
@@ -154,20 +157,36 @@ local function MulToom3(x: {number}, y: {number}): {number}
 	return result
 end
 
-function Mul.MulLimbs(self: {number}, factor: {number}): {number}
-	local selfLen: number, factorLen: number = #self, #factor
+function Mul.MulInto(self: IntView, factor: IntView, scratch: IntView): IntView
+	local selfLen: number, factorLen: number = Utils.LenView(self), Utils.LenView(factor)
 	
-	local result: {number}
 	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
-		result = Mul.MulBasecase(self, factor)
+		Mul.MulBasecase(self, factor, scratch)
 	elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
-		result = MulKaratsuba(self, factor)
+		MulKaratsuba(self, factor, scratch)
 	else
-		result = MulToom3(self, factor)
+		MulToom3(self, factor, scratch)
 	end
 	
-	Utils.StripLeadingZeros(result)
-	return result
+	Utils.StripLeadingZeros(scratch)
+	return scratch
+end
+
+function Mul.MulLimbs(self: IntView, factor: IntView): IntView
+	local selfLen: number, factorLen: number = Utils.LenView(self), Utils.LenView(factor)
+	
+	local scratch: IntView
+	--if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
+		scratch = Utils.GetAlloc(selfLen + factorLen)
+		Mul.MulBasecase(self, factor, scratch)
+	--elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
+	--	MulKaratsuba(self, factor)
+	--else
+	--	MulToom3(self, factor)
+	--end
+
+	Utils.StripLeadingZeros(scratch)
+	return scratch
 end
 
 return table.freeze(Mul)

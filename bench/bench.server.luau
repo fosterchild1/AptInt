@@ -53,7 +53,7 @@ local function BenchFunc(name: string, fn: (AptInt, AptInt) -> ()): ()
 			int1.signum = 1
 		end
 		
-		local iters: number = (digitCount < 5000 and 15000 or 15000)
+		local iters: number = (digitCount < 5000 and 10000 or 10000)
 
 		local times: {number} = {}
 		for i: number = 1, iters do

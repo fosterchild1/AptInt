@@ -5,6 +5,7 @@ local Intermediate = {}
 
 local Add = require("./Backend/Add")
 local Sub = require("./Backend/Sub")
+local Mul = require("./Backend/Mul")
 local Radix = require("./Backend/Radix")
 local Cmp = require("./Backend/Cmp")
 local Types = require("./Types")
@@ -24,11 +25,11 @@ local function NegateRef(n: AptInt): AptInt
 	}, APTINT_MTBL :: never) :: AptInt
 end
 
-local function ToView(limbs: {number}): IntView
+local function ToView(n: AptInt): IntView
 	return {
-		limbs = limbs,
+		limbs = n.limbs,
 		viewStart = 1,
-		viewEnd = #limbs
+		viewEnd = #n.limbs
 	}
 end
 
@@ -49,6 +50,13 @@ local function FromView(view: IntView): AptInt
 	return setmetatable({
 		limbs = tmove(view.limbs, viewStart, viewEnd, 1, {}),
 		signum = signum,
+	}, APTINT_MTBL :: never) :: AptInt
+end
+
+local function FromLimbs(limbs: {number}): AptInt
+	return setmetatable({
+		limbs = limbs,
+		signum = #limbs == 0 and 0 or 1
 	}, APTINT_MTBL :: never) :: AptInt
 end
 
@@ -80,7 +88,7 @@ function Intermediate.Add(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 		return Intermediate.Sub(self, NegateRef(term), inPlace)
 	end
 	
-	local resultView: IntView = Add.AddLimbs(ToView(self.limbs), ToView(term.limbs), inPlace)
+	local resultView: IntView = Add.AddLimbs(ToView(self), ToView(term), inPlace)
 	local result: AptInt = (inPlace and self or FromView(resultView))
 	
 	result.signum = selfSign -- keep sign for same-sign additions	
@@ -119,8 +127,32 @@ function Intermediate.Sub(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 		return result
 	end
 
-	local resultView: IntView = Sub.SubLimbs(ToView(self.limbs), ToView(term.limbs), inPlace)
+	local resultView: IntView = Sub.SubLimbs(ToView(self), ToView(term), inPlace)
 	local result: AptInt = (inPlace and self or FromView(resultView))
+	return result
+end
+
+-- Returns an AptInt equal to <code>a * b</code>.
+function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
+	local selfSign: number, factorSign: number = self.signum, factor.signum
+
+	--> CASES
+	if selfSign == 0 or factorSign == 0 then
+		return FromLimbs({})
+	end
+
+	local factorLimbs: {number} = factor.limbs
+
+	--> single limb multiplication
+	local resultView: IntView
+	if #factorLimbs == 1 then
+		resultView = Mul.MulInt(ToView(self), factorLimbs[1])
+	else
+		resultView = Mul.MulLimbs(ToView(self), ToView(factor))
+	end
+
+	local result: AptInt = FromView(resultView)
+	result.signum = selfSign * factorSign
 	return result
 end
 
@@ -136,10 +168,10 @@ function Intermediate.LowerThanRaw(self: AptInt, num: AptInt): boolean
 	end
 
 	if selfSign == -1 then -- inverted
-		return Cmp.LowerThan(ToView(num.limbs), ToView(self.limbs))
+		return Cmp.LowerThan(ToView(num), ToView(self))
 	end
 
-	return Cmp.LowerThan(ToView(self.limbs), ToView(num.limbs))
+	return Cmp.LowerThan(ToView(self), ToView(num))
 end
 
 -- Returns a new string representation of an AptInt
@@ -148,7 +180,7 @@ function Intermediate.ToString(self: AptInt): string
 		return "0"
 	end
 
-	local absValue: string = Radix.ToString(ToView(self.limbs))
+	local absValue: string = Radix.ToString(ToView(self))
 	return self.signum == 1 and absValue or `-{absValue}`
 end
 

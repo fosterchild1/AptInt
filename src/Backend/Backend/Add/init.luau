@@ -26,12 +26,11 @@ function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
 
 	local result: IntView
 	if selfLen < termLen then
-		print("ye")
-		result = Utils.GetAlloc(termLen, term.limbs)
+		result = Utils.GetAlloc(termLen)
 		self, term = term, self
 		selfLen, termLen = termLen, selfLen
 	else
-		result = (inPlace and self or Utils.GetAlloc(selfLen, selfLimbs))
+		result = (inPlace and self or Utils.GetAlloc(selfLen))
 	end
 
 	local selfLimbs: {number}, termLimbs: {number} = self.limbs, term.limbs

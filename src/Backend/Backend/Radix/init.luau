@@ -4,9 +4,13 @@
 
 local Radix = {}
 
+local Utils = require("./Utils")
 local Constants = require("../Constants")
 local Div = require("./Div")
 local Pow = require("./Pow")
+local Types = require("../Types")
+
+type IntView = Types.IntView
 
 const floor: (number) -> number = math.floor
 const log10: (number) -> number = math.log10
@@ -34,12 +38,12 @@ local function PowBase(k: number): {number}
 	return powCache[k]
 end
 
-function Radix.ToString(limbs: {number}): string
+function Radix.ToString(self: IntView): string
 	--> Algorithm 1.26: FastIntegerOutput
 	--> https://maths-people.anu.edu.au/~brent/pd/mca-cup-0.5.9.pdf
-	local len: number = #limbs
+	local len: number = Utils.LenView(self)
 	if len <= FAST_TOSTRING_THRESHOLD then
-		return Radix.NaiveToString(limbs)
+		return Radix.NaiveToString(self)
 	end
 
 	--> get digits in base 10, same as .__tostring

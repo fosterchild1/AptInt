@@ -190,30 +190,7 @@ end
 
 AptInt.AddRaw = Intermediate.Add
 AptInt.SubtractRaw = Intermediate.Sub
-
--- Returns an AptInt equal to <code>a * b</code>.
-function AptInt:MultiplyRaw(factor: AptInt): AptInt
-	local selfSign: number, factorSign: number = self.signum, factor.signum
-
-	--> CASES
-	if selfSign == 0 or factorSign == 0 then
-		return FromLimbs({})
-	end
-	
-	local factorLimbs: {number} = factor.limbs
-	
-	--> single limb multiplication
-	local resultLimbs: {number}
-	if #factorLimbs == 1 then
-		resultLimbs = Mul.MulInt(self.limbs, factorLimbs[1])
-	else
-		resultLimbs = Mul.MulLimbs(self.limbs, factorLimbs)
-	end
-	
-	local result: AptInt = FromLimbs(resultLimbs)
-	result.signum = selfSign * factorSign
-	return result
-end
+AptInt.MultiplyRaw = Intermediate.Mul
 
 -- Returns the quotient and remainder of a / b.
 function AptInt:DivideRaw(divisor: AptInt): (AptInt, AptInt)
