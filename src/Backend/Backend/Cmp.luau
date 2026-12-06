@@ -30,7 +30,7 @@ function Cmp.LowerThan(x: IntView , y: IntView): boolean
 	return false 
 end
 
-function Cmp.LowerOrEqualTo(x: IntView, y: IntView): boolean
+function Cmp.LowerOrEqual(x: IntView, y: IntView): boolean
 	local xLen: number, yLen: number = Utils.LenView(x), Utils.LenView(y)
 	
 	if xLen < yLen then

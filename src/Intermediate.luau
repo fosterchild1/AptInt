@@ -3,10 +3,14 @@
 
 local Intermediate = {}
 
+
 local Add = require("./Backend/Add")
 local Sub = require("./Backend/Sub")
+local Mul = require("./Backend/Mul")
+local Div = require("./Backend/Div")
 local Radix = require("./Backend/Radix")
 local Cmp = require("./Backend/Cmp")
+local Utils = require("./Backend/Utils")
 local Types = require("./Types")
 
 type AptInt = Types.AptInt
@@ -24,11 +28,11 @@ local function NegateRef(n: AptInt): AptInt
 	}, APTINT_MTBL :: never) :: AptInt
 end
 
-local function ToView(limbs: {number}): IntView
+local function ToView(n: AptInt): IntView
 	return {
-		limbs = limbs,
+		limbs = n.limbs,
 		viewStart = 1,
-		viewEnd = #limbs
+		viewEnd = #n.limbs
 	}
 end
 
@@ -52,12 +56,30 @@ local function FromView(view: IntView): AptInt
 	}, APTINT_MTBL :: never) :: AptInt
 end
 
-local function CloneView(view: IntView): IntView
-	return {
-		limbs = tclone(view.limbs),
-		viewStart = view.viewStart,
-		viewEnd = view.viewEnd
-	}
+local function FromLimbs(limbs: {number}): AptInt
+	return setmetatable({
+		limbs = limbs,
+		signum = #limbs == 0 and 0 or 1
+	}, APTINT_MTBL :: never) :: AptInt
+end
+
+local function CorrectRemainder(self: AptInt, divisor: AptInt, remainder: AptInt): AptInt
+	local selfSign: number, divSign: number = self.signum, divisor.signum
+	local sameSign: boolean = selfSign == divSign
+
+	if remainder.signum == 0 then return remainder end
+
+	if sameSign and divSign == -1 then
+		remainder.signum = -1
+		return remainder
+	elseif selfSign == 1 and divSign == -1 then
+		return Intermediate.Add(divisor, remainder)
+	elseif not sameSign then -- selfsign -1, divsign 1
+		remainder.signum = 1
+		return Intermediate.Sub(divisor, remainder)
+	end
+
+	return remainder
 end
 
 -- Returns an AptInt equal to <code>a + b</code>.
@@ -80,7 +102,7 @@ function Intermediate.Add(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 		return Intermediate.Sub(self, NegateRef(term), inPlace)
 	end
 	
-	local resultView: IntView = Add.AddLimbs(ToView(self.limbs), ToView(term.limbs), inPlace)
+	local resultView: IntView = Add.AddLimbs(ToView(self), ToView(term), inPlace)
 	local result: AptInt = (inPlace and self or FromView(resultView))
 	
 	result.signum = selfSign -- keep sign for same-sign additions	
@@ -109,7 +131,7 @@ function Intermediate.Sub(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 	end
 	
 	--> a - b = b - a, if a < b
-	if Intermediate.LowerThanRaw(self, term) then
+	if Intermediate.LowerThan(self, term) then
 		local result: AptInt = Intermediate.Sub(term, self):Negate(true)
 		if inPlace then
 			self.limbs, self.signum = result.limbs, result.signum
@@ -119,16 +141,92 @@ function Intermediate.Sub(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 		return result
 	end
 
-	local resultView: IntView = Sub.SubLimbs(ToView(self.limbs), ToView(term.limbs), inPlace)
+	local resultView: IntView = Sub.SubLimbs(ToView(self), ToView(term), inPlace)
 	local result: AptInt = (inPlace and self or FromView(resultView))
 	return result
 end
 
+-- Returns an AptInt equal to <code>a * b</code>.
+function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
+	local selfSign: number, factorSign: number = self.signum, factor.signum
+
+	--> CASES
+	if selfSign == 0 or factorSign == 0 then
+		return FromLimbs({})
+	end
+
+	local factorLimbs: {number} = factor.limbs
+
+	--> single limb multiplication
+	local resultView: IntView
+	if #factorLimbs == 1 then
+		resultView = Mul.MulInt(ToView(self), factorLimbs[1])
+	else
+		resultView = Mul.MulLimbs(ToView(self), ToView(factor))
+	end
+
+	local result: AptInt = FromView(resultView)
+	result.signum = selfSign * factorSign
+	return result
+end
+
+
+-- Returns the quotient and remainder of a / b.
+function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
+	local divSign: number, selfSign: number = divisor.signum, self.signum
+	local sameSign: boolean = divSign == selfSign
+
+	--> CASES
+	local selfView: IntView, divisorView: IntView = ToView(self), ToView(divisor)
+	if divSign == 0 or selfSign == 0 then -- division by 0
+		return FromLimbs({}), FromLimbs({})
+	end
+
+	local comparison: number = Cmp.Compare(selfView, divisorView)
+	if comparison == -1 then -- U < V
+		local negOne: AptInt
+		if selfSign == 1 and divSign == -1 then
+			negOne = FromLimbs({1}); negOne.signum = -1
+			return negOne, Intermediate.Add(divisor, self)
+		elseif selfSign == -1 and divSign == 1 then
+			negOne = FromLimbs({1}); negOne.signum = -1
+			return negOne, Intermediate.Sub(divisor, NegateRef(self))
+		end
+
+		return FromLimbs({}), self:clone()
+	elseif comparison == 0 then -- U == V, x/x = 1
+		local div: AptInt = FromLimbs({1})
+		div.signum = selfSign / divSign
+
+		return div, FromLimbs({})
+	end
+	
+	--> perform division
+	local quotView: IntView, remView: IntView
+	if Utils.LenView(divisorView) == 1 then -- single limb division
+		quotView, remView = Div.DivByInt(selfView, divisorView.limbs[divisorView.viewStart])
+	else
+		quotView, remView = Div.DivLimbs(selfView, divisorView)
+	end
+	
+	--> correct remainder
+	local remainder: AptInt = FromView(remView)
+	remainder = CorrectRemainder(self, divisor, remainder)
+	if not sameSign and Utils.LenView(remView) > 0 then
+		--> floor semantics: mixed-sign non-exact division needs one extra step
+		Add.AddInt(quotView, 1, true)
+	end
+	
+	local quotient: AptInt = FromView(quotView)
+	quotient.signum = sameSign and 1 or -1
+	return quotient, remainder
+end
+
 -- Returns true if <code>self < num</code>.
-function Intermediate.LowerThanRaw(self: AptInt, num: AptInt): boolean
+function Intermediate.LowerThan(self: AptInt, num: AptInt): boolean
 	local selfSign: number, numSign: number = self.signum, num.signum
 
-	--> compare signs first
+	--> compare signs
 	if selfSign < numSign then
 		return true
 	elseif selfSign > numSign then
@@ -136,10 +234,37 @@ function Intermediate.LowerThanRaw(self: AptInt, num: AptInt): boolean
 	end
 
 	if selfSign == -1 then -- inverted
-		return Cmp.LowerThan(ToView(num.limbs), ToView(self.limbs))
+		return Cmp.LowerThan(ToView(num), ToView(self))
 	end
 
-	return Cmp.LowerThan(ToView(self.limbs), ToView(num.limbs))
+	return Cmp.LowerThan(ToView(self), ToView(num))
+end
+
+-- Returns true if <code>self == num</code>.
+function Intermediate.Equals(self: AptInt, num: AptInt): boolean
+	if self.signum ~= num.signum then
+		return false
+	end
+
+	return Cmp.Equals(ToView(self), ToView(num))
+end
+
+-- Returns true if <code>self <= num</code>.
+function Intermediate.LowerOrEqual(self: AptInt, num: AptInt): boolean
+	local selfSign: number, numSign: number = self.signum, num.signum
+
+	--> compare signs
+	if selfSign < numSign then
+		return true
+	elseif selfSign > numSign then
+		return false
+	end
+
+	if selfSign == -1 then
+		return Cmp.LowerOrEqual(ToView(num), ToView(self))
+	end
+
+	return Cmp.LowerOrEqual(ToView(self), ToView(num))
 end
 
 -- Returns a new string representation of an AptInt
@@ -148,7 +273,7 @@ function Intermediate.ToString(self: AptInt): string
 		return "0"
 	end
 
-	local absValue: string = Radix.ToString(ToView(self.limbs))
+	local absValue: string = Radix.ToString(ToView(self))
 	return self.signum == 1 and absValue or `-{absValue}`
 end
 

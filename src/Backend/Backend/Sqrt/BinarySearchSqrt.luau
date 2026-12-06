@@ -31,7 +31,7 @@ return function(n: {number}) : {number}
 	local high: {number} = tcreate(half+1, 0)
 	high[#high] = 1
 
-	while Cmp.LowerOrEqualTo(low, high) do
+	while Cmp.LowerOrEqual(low, high) do
 		local mid: {number} = AddLimbs(low, high)
 		Div.DivByReciprocal(mid, 2, true)
 

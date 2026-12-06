@@ -10,7 +10,9 @@ local Mul = require("./Mul")
 local Add = require("./Add")
 local Sub = require("./Sub")
 local Cmp = require("./Cmp")
+local Types = require("../Types")
 
+type IntView = Types.IntView
 -- ================================
 --> OPTIMIAZTION FUNCTION CONSTANTS
 -- ================================
@@ -218,15 +220,16 @@ end
 Div.DivByInt = Utils.DivByInt
 Div.DivByReciprocal = Utils.DivByReciprocal
 
-function Div.DivLimbs(self: {number}, divisor: {number}): ({number}, {number})
-	local diff: number = #self - #divisor
+function Div.DivLimbs(self: IntView, divisor: IntView): (IntView, IntView)
+	local selfLen: number, divLen: number = Utils.LenView(self), Utils.LenView(divisor)
+	local diff: number = selfLen - divLen
 
-	local quotient: {number}, remainder: {number}
-	if #self > BURNIKEL_THRESHOLD and #divisor > BURNIKEL_THRESHOLD and diff > MIN_BURNIKEL_OFFSET then
-		quotient, remainder = DivBurnikelZiegler(self, divisor)
-	else
+	local quotient: IntView, remainder: IntView
+	--if selfLen > BURNIKEL_THRESHOLD and divLen > BURNIKEL_THRESHOLD and diff > MIN_BURNIKEL_OFFSET then
+	--	quotient, remainder = DivBurnikelZiegler(self, divisor)
+	--else
 		quotient, remainder = Div.DivKnuths(self, divisor)
-	end
+	--end
 
 	Utils.StripLeadingZeros(quotient)
 	return quotient, remainder

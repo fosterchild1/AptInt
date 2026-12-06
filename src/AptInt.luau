@@ -128,25 +128,6 @@ local function ArgumentToAptInt(num: ValidMetamethodArgument?, errContext: strin
 	return AptInt.new(num :: ValidConstructor)
 end
 
-local function CorrectRemainder(self: AptInt, divisor: AptInt, remainder: AptInt): AptInt
-	local selfSign: number, divSign: number = self.signum, divisor.signum
-	local sameSign: boolean = selfSign == divSign
-	
-	if remainder.signum == 0 then return remainder end
-
-	if sameSign and divSign == -1 then
-		remainder.signum = -1
-		return remainder
-	elseif selfSign == 1 and divSign == -1 then
-		return divisor:AddRaw(remainder)
-	elseif not sameSign then -- selfsign -1, divsign 1
-		remainder.signum = 1
-		return divisor:SubtractRaw(remainder)
-	end
-
-	return remainder
-end
-
 -- ====================
 --> METATABLE FUNCTIONS
 -- ====================
@@ -190,76 +171,8 @@ end
 
 AptInt.AddRaw = Intermediate.Add
 AptInt.SubtractRaw = Intermediate.Sub
-
--- Returns an AptInt equal to <code>a * b</code>.
-function AptInt:MultiplyRaw(factor: AptInt): AptInt
-	local selfSign: number, factorSign: number = self.signum, factor.signum
-
-	--> CASES
-	if selfSign == 0 or factorSign == 0 then
-		return FromLimbs({})
-	end
-	
-	local factorLimbs: {number} = factor.limbs
-	
-	--> single limb multiplication
-	local resultLimbs: {number}
-	if #factorLimbs == 1 then
-		resultLimbs = Mul.MulInt(self.limbs, factorLimbs[1])
-	else
-		resultLimbs = Mul.MulLimbs(self.limbs, factorLimbs)
-	end
-	
-	local result: AptInt = FromLimbs(resultLimbs)
-	result.signum = selfSign * factorSign
-	return result
-end
-
--- Returns the quotient and remainder of a / b.
-function AptInt:DivideRaw(divisor: AptInt): (AptInt, AptInt)
-	local divSign: number, selfSign: number = divisor.signum, self.signum
-	local sameSign: boolean = divSign == selfSign
-	
-	--> CASES
-	local U: {number}, V: {number} = self.limbs, divisor.limbs
-	if divSign == 0 or selfSign == 0 then -- division by 0
-		return FromLimbs({}), FromLimbs({})
-	end
-	
-	local comparison: number = Cmp.Compare(U, V)
-	if comparison == -1 then -- U < V
-		if selfSign == 1 and divSign == -1 then
-			return AP_NEG_ONE:clone(), divisor:AddRaw(self)
-		elseif selfSign == -1 and divSign == 1 then
-			return AP_NEG_ONE:clone(), divisor:SubtractRaw(NegateRef(self))
-		end
-
-		return FromLimbs({}), self:clone()
-	elseif comparison == 0 then -- U == V, x/x = 1
-		local div: AptInt = FromLimbs({1})
-		div.signum = selfSign / divSign
-
-		return div, FromLimbs({})
-	end
-	
-	local quotientLimbs: {number}, remLimbs: {number}
-	if #V == 1 then -- single limb division
-		quotientLimbs, remLimbs = Div.DivByInt(U, V[1])
-	else
-		quotientLimbs, remLimbs = Div.DivLimbs(U, V)
-	end
-	
-	local quotient: AptInt, remainder: AptInt = FromLimbs(quotientLimbs), FromLimbs(remLimbs)
-	
-	remainder = CorrectRemainder(self, divisor, remainder)
-	if not sameSign and #remLimbs > 0 then
-		--> floor semantics: mixed-sign non-exact division needs one extra step
-		Add.AddInt(quotient.limbs, 1, true)
-	end
-
-	quotient.signum = sameSign and 1 or -1
-	return quotient, remainder
-end
+AptInt.MultiplyRaw = Intermediate.Mul
+AptInt.DivideRaw = Intermediate.Div
 
 -- Returns a new AptInt equal to <code>a % b</code>.
 function AptInt:ModRaw(div: AptInt): AptInt
@@ -401,34 +314,9 @@ end
 --> COMPARISON FUNCTIONS
 -- =====================
 
--- Returns true if <code>self == num</code>.
-function AptInt:EqualsRaw(num: AptInt): boolean
-	if self.signum ~= num.signum then
-		return false
-	end
-
-	return Cmp.Equals(self.limbs, num.limbs)
-end
-
-AptInt.LowerThanRaw = Intermediate.LowerThanRaw
-
--- Returns true if <code>self <= num</code>.
-function AptInt:LowerOrEqualToRaw(num: AptInt): boolean
-	local selfSign: number, numSign: number = self.signum, num.signum
-
-	--> check sign
-	if selfSign < numSign then
-		return true
-	elseif selfSign > numSign then
-		return false
-	end
-
-	if selfSign == -1 then
-		return Cmp.LowerOrEqualTo(num.limbs, self.limbs)
-	end
-	
-	return Cmp.LowerOrEqualTo(self.limbs, num.limbs)
-end
+AptInt.EqualsRaw = Intermediate.Equals
+AptInt.LowerThanRaw = Intermediate.LowerThan
+AptInt.LowerOrEqualRaw = Intermediate.LowerOrEqual
 
 -- ================
 --> OTHER FUNCTIONS
