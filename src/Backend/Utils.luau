@@ -31,44 +31,41 @@ const EMPTY: {number} = {}
 local tblPools: {{{number}}} = {}
 for i: number = 1, 300_000//ALLOC_POOL_SIZE do
 	local pool: {{number}} = tcreate(ALLOC_POOL_MAX_ENTRIES)
-	
+
 	--> initialize it with a small pool of tables
 	if i <= 128 then
 		for _: number = 1, ALLOC_POOL_MAX_ENTRIES/2 do
 			tinsert(pool, tcreate(i * ALLOC_POOL_SIZE, 0))
 		end
 	end
-	
+
 	tinsert(tblPools, pool)
 end
 
 const clock: () -> number = os.clock
 
-local function GetLimbsAlloc(size: number, fallback: {number}?): {number}
+local function GetLimbsAlloc(size: number): {number}
 	const s: number = clock()
 	size = max(size, 0)
-	
+
 	if size < ALLOC_MIN_SIZE then
-		if fallback then 
-			return tclone(fallback)
-		end
 		return tcreate(size, 0)
 	end
-	
+
 	local idx: number = ceil(size / ALLOC_POOL_SIZE)
 	local pool: {{number}} = tblPools[idx]
 	local numTbls: number = pool and #pool or 0
-	
+
 	--> if pool is empty, try the next one
 	if numTbls == 0 then
 		pool = tblPools[idx + 1]
 		numTbls = #pool
 	end
-	
+
 	if numTbls > 0 then
 		local extTbl: {number} = pool[numTbls]
 		pool[numTbls] = nil
-		
+
 		if #extTbl == size then return extTbl end -- no change needed
 		tclear(extTbl)
 		return tmove(ZEROS, 1, size, 1, extTbl)
@@ -77,9 +74,9 @@ local function GetLimbsAlloc(size: number, fallback: {number}?): {number}
 	return tcreate(size, 0)
 end
 
-function Utils.GetAlloc(size: number, fallback: {number}?): IntView
+function Utils.GetAlloc(size: number): IntView
 	return {
-		limbs = GetLimbsAlloc(size, fallback),
+		limbs = GetLimbsAlloc(size),
 		viewStart = 1,
 		viewEnd = size
 	}
@@ -91,14 +88,14 @@ function Utils.ReturnAlloc(alloc: {number}): ()
 
 	local pool: {{number}} = tblPools[ceil(size / ALLOC_POOL_SIZE)]
 	if not pool or #pool >= ALLOC_POOL_MAX_ENTRIES then return end
-	
+
 	tinsert(pool, alloc)
 end
 
 function Utils.StripLeadingZeros(self: IntView): ()
 	local limbs: {number} = self.limbs
 	local start: number = self.viewStart
-	
+
 	local endIdx: number = self.viewEnd
 	while endIdx >= start and limbs[endIdx] == 0 do
 		limbs[endIdx] = nil
@@ -142,57 +139,72 @@ function Utils.LeftShift(limbs: {number}, amount: number, inPlace: boolean?): {n
 	return tmove(limbs, 1, limbLen, amount + 1, allocTbl)
 end
 
-function Utils.DivByInt(limbs: {number}, div: number, inPlace: boolean?): ({number}, {number})
-	local quotient: {number} = (inPlace and limbs or Utils.GetAlloc(#limbs, limbs))
+function Utils.DivByInt(self: IntView, div: number, inPlace: boolean?): (IntView, IntView)
+	local selfLen: number = Utils.Len(self)
+	local quotient: IntView = (inPlace and self or Utils.GetAlloc(selfLen))
+	
+	local selfLimbs: {number}, quotLimbs: {number} = self.limbs, quotient.limbs
+	local selfStart: number, quotStart: number = self.viewStart, quotient.viewStart
 	
 	local carry: number = 0
-	for i: number = #limbs, 1, -1 do
-		local x: number = limbs[i] + carry * BASE
+	for i: number = selfLen - 1, 0, -1 do
+		local x: number = selfLimbs[selfStart + i] + carry * BASE
 		local qDigit: number = x // div
 
 		carry = x - qDigit * div
-		quotient[i] = qDigit
+		quotLimbs[quotStart + i] = qDigit
 	end
 
 	Utils.StripLeadingZeros(quotient)
 	if carry == 0 then
-		return quotient, {}
+		return quotient, {limbs = {}, viewStart = 1, viewEnd = 0}
 	end
 
-	return quotient, {carry}
+	return quotient, {limbs = {carry}, viewStart = 1, viewEnd = 1}
 end
 
 
-function Utils.DivByReciprocal(limbs: {number}, div: number, inPlace: boolean?): ({number}, {number})
-	local quotient: {number} = (inPlace and limbs or Utils.GetAlloc(#limbs, limbs))
-
+function Utils.DivByReciprocal(self: IntView, div: number, inPlace: boolean?): IntView
+	local quotient: IntView = (inPlace and self or Utils.GetAlloc(Utils.Len(self)))
+	local quotStart: number = quotient.viewStart
+	local selfLimbs: {number}, quotLimbs: {number} = quotient.limbs, self.limbs
+	
 	local invDiv: number = 1/div
 	local carry: number = 0
-	for i: number = #limbs, 1, -1 do
-		local x: number = limbs[i] + carry * BASE
+	
+	for i: number = self.viewEnd, self.viewStart, -1 do
+		local x: number = selfLimbs[i] + carry * BASE
 		local qDigit: number = floor(x * invDiv)
 
 		carry = x - qDigit * div
-		quotient[i] = qDigit
+		quotLimbs[quotStart + i] = qDigit
 	end
 
 	Utils.StripLeadingZeros(quotient)
-	if carry == 0 then
-		return quotient, {}
-	end
-
-	return quotient, {carry}
+	return quotient
 end
 
-function Utils.LenView(view: IntView): number
+function Utils.Len(view: IntView): number
 	return view.viewEnd - view.viewStart + 1
 end
 
-function Utils.CloneView(view: IntView): IntView
+function Utils.Clone(view: IntView): IntView
 	return {
 		limbs = tclone(view.limbs),
 		viewStart = view.viewStart,
 		viewEnd = view.viewEnd
+	}
+end
+
+function Utils.Limbs(view: IntView): {number}
+	return tmove(view.limbs, view.viewStart, view.viewEnd, 1, {})
+end
+
+function Utils.ToView(limbs: {number}): IntView
+	return {
+		limbs = limbs,
+		viewStart = 1,
+		viewEnd = #limbs,
 	}
 end
 

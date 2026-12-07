@@ -62,7 +62,7 @@ local AP_NEG_ONE: AptInt
 
 --> CONSTRUCTOR
 local typeConstructors: {[string]: (any) -> ({number}, number)} = {
-	["string"] = Radix.FromString,
+	["string"] = Intermediate.FromString,
 
 	["number"] = function(num: number): ({number}, number)
 		if num == 0 then
@@ -135,7 +135,7 @@ end
 -- Returns a new AptInt from the given argument.
 function AptInt.new(num: ValidConstructor): AptInt
 	local limbs: {number}, signum: number = typeConstructors[typeof(num)](num)
-
+	
 	return setmetatable({
 		limbs = limbs,
 		signum = signum
@@ -247,16 +247,7 @@ function AptInt:PowRaw(pow: AptInt): AptInt
 	return result
 end
 
--- Returns a new AptInt equal to <code>sqrt(n)</code>.
-function AptInt:sqrt(): AptInt
-	--> we compute the isqrt via Newton-Heron iteration for small numbers
-	--> for big numbers, we use karatsuba square root algorithm
-	if self.signum ~= 1 then
-		return FromLimbs({})
-	end
-	
-	return FromLimbs(Sqrt.ISqrtLimbs(self.limbs))
-end
+AptInt.sqrt = Intermediate.sqrt
 
 -- ==============
 --> QoL FUNCTIONS

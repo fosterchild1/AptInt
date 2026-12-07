@@ -4,20 +4,25 @@
 
 local Pow = {}
 
+local Utils = require("./Utils")
 local Mul = require("./Mul")
 local Div = require("./Div")
+local Types = require("../Types")
+
+type IntView = Types.IntView
 
 Pow.PowInt = require("@self/PowInt")
 
-function Pow.PowLimbs(limbs: {number}, exp: {number}): {number}
+function Pow.PowLimbs(self: IntView, exp: IntView): IntView
 	--> exponentiation by squaring
-	local result: {number} = {1}
-	while #exp > 0 do
-		if exp[1] % 2 == 1 then
-			result = Mul.MulLimbs(result, limbs)
+	local result: IntView = {limbs = {1}, viewStart = 1, viewEnd = 1}
+	
+	while Utils.Len(exp) > 0 do
+		if exp.limbs[exp.viewStart] % 2 == 1 then
+			result = Mul.MulLimbs(result, self)
 		end
 
-		limbs = Mul.MulLimbs(limbs, limbs)
+		self = Mul.MulLimbs(self, self)
 		Div.DivByReciprocal(exp, 2, true)
 	end
 	

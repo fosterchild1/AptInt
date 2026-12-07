@@ -12,9 +12,20 @@ const tclone: ({number}) -> {number} = table.clone
 
 const BASE: number = Constants.BASE
 
-return function(self: IntView, sum: number, inPlace: boolean?): IntView
-	local result: IntView = (inPlace and self or Utils.CloneView(self))
+return function(self: IntView, addend: number, inPlace: boolean?): IntView
+	local result: IntView = (inPlace and self or Utils.Clone(self))
 	local resultLimbs: {number} = result.limbs
+	
+	local sum: number = resultLimbs[result.viewStart] + addend
+	local carry: number = 0
+
+	if sum >= BASE then
+		resultLimbs[result.viewStart] = sum - BASE
+		carry = 1
+	else
+		resultLimbs[result.viewStart] = sum
+		return result
+	end
 	
 	--> carry loop
 	local carry: number = 0
@@ -26,10 +37,15 @@ return function(self: IntView, sum: number, inPlace: boolean?): IntView
 			carry = 1
 			continue
 		end
-
+		
+		resultLimbs[i] = sum
+		carry = 0
 		break
 	end
 	
-	if carry > 0 then resultLimbs[result.viewEnd + 1] = carry end
+	if carry > 0 then 
+		resultLimbs[result.viewEnd + 1] = carry 
+		result.viewEnd += 1
+	end
 	return result
 end

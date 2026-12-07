@@ -8,6 +8,7 @@ local Add = require("./Backend/Add")
 local Sub = require("./Backend/Sub")
 local Mul = require("./Backend/Mul")
 local Div = require("./Backend/Div")
+local Sqrt = require("./Backend/Sqrt")
 local Radix = require("./Backend/Radix")
 local Cmp = require("./Backend/Cmp")
 local Utils = require("./Backend/Utils")
@@ -28,13 +29,7 @@ local function NegateRef(n: AptInt): AptInt
 	}, APTINT_MTBL :: never) :: AptInt
 end
 
-local function ToView(n: AptInt): IntView
-	return {
-		limbs = n.limbs,
-		viewStart = 1,
-		viewEnd = #n.limbs
-	}
-end
+local function ToView(a: AptInt): IntView return Utils.ToView(a.limbs) end
 
 local function FromView(view: IntView): AptInt
 	local viewStart: number, viewEnd: number = view.viewStart, view.viewEnd
@@ -80,6 +75,14 @@ local function CorrectRemainder(self: AptInt, divisor: AptInt, remainder: AptInt
 	end
 
 	return remainder
+end
+
+local function CloneView(view: IntView): IntView
+	return {
+		limbs = tclone(view.limbs),
+		viewStart = view.viewStart,
+		viewEnd = view.viewEnd
+	}
 end
 
 -- Returns an AptInt equal to <code>a + b</code>.
@@ -162,6 +165,7 @@ function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
 	if #factorLimbs == 1 then
 		resultView = Mul.MulInt(ToView(self), factorLimbs[1])
 	else
+		print(self, factor)
 		resultView = Mul.MulLimbs(ToView(self), ToView(factor))
 	end
 
@@ -169,7 +173,6 @@ function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
 	result.signum = selfSign * factorSign
 	return result
 end
-
 
 -- Returns the quotient and remainder of a / b.
 function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
@@ -203,7 +206,7 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	
 	--> perform division
 	local quotView: IntView, remView: IntView
-	if Utils.LenView(divisorView) == 1 then -- single limb division
+	if Utils.Len(divisorView) == 1 then -- single limb division
 		quotView, remView = Div.DivByInt(selfView, divisorView.limbs[divisorView.viewStart])
 	else
 		quotView, remView = Div.DivLimbs(selfView, divisorView)
@@ -212,7 +215,7 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	--> correct remainder
 	local remainder: AptInt = FromView(remView)
 	remainder = CorrectRemainder(self, divisor, remainder)
-	if not sameSign and Utils.LenView(remView) > 0 then
+	if not sameSign and Utils.Len(remView) > 0 then
 		--> floor semantics: mixed-sign non-exact division needs one extra step
 		Add.AddInt(quotView, 1, true)
 	end
@@ -221,6 +224,18 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	quotient.signum = sameSign and 1 or -1
 	return quotient, remainder
 end
+
+-- Returns a new AptInt equal to <code>sqrt(n)</code>.
+function Intermediate.sqrt(self: AptInt): AptInt
+	--> we compute the isqrt via Newton-Heron iteration for small numbers
+	--> for big numbers, we use karatsuba square root algorithm
+	if self.signum ~= 1 then
+		return FromLimbs({})
+	end
+
+	return FromView(Sqrt.ISqrtLimbs(ToView(self)))
+end
+
 
 -- Returns true if <code>self < num</code>.
 function Intermediate.LowerThan(self: AptInt, num: AptInt): boolean
@@ -275,6 +290,11 @@ function Intermediate.ToString(self: AptInt): string
 
 	local absValue: string = Radix.ToString(ToView(self))
 	return self.signum == 1 and absValue or `-{absValue}`
+end
+
+function Intermediate.FromString(str: string): ({number}, number)
+	local view: IntView, signum: number = Radix.FromString(str)
+	return view.limbs, signum
 end
 
 function Intermediate.GiveMetatable(metatable: Types.AptIntMetatable)

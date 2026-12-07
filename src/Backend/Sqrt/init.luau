@@ -11,6 +11,9 @@ local Sub = require("./Sub")
 local Mul = require("./Mul")
 local Div = require("./Div")
 local Cmp = require("./Cmp")
+local Types = require("../Types")
+
+type IntView = Types.IntView
 
 -- ================================
 --> OPTIMIAZTION FUNCTION CONSTANTS
@@ -100,11 +103,11 @@ local function KaratsubaSqrt(n: {number}): ({number}, {number})
 	return s, r 
 end
 
-function Sqrt.ISqrtLimbs(limbs: {number}): {number}
-	local len: number = #limbs
+function Sqrt.ISqrtLimbs(limbs: IntView): IntView
+	local len: number = Utils.Len(limbs)
 
 	if len >= SQRT_KARATSUBA_THRESHOLD then
-		local s: {number}, _: {number} = KaratsubaSqrt(limbs)
+		local s: IntView, _: IntView = KaratsubaSqrt(limbs)
 		return s
 	elseif len >= SQRT_NEWTON_THRESHOLD then
 		return Sqrt.NewtonHeronSqrt(limbs)

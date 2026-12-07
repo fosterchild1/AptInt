@@ -4,6 +4,9 @@
 
 local Constants = require("../../Constants")
 local Utils = require("../Utils")
+local Types = require("../../Types")
+
+type IntView = Types.IntView
 
 --> FUNCTION CONSTANTS
 const tcreate: <V>(number, V?) -> {V} = table.create
@@ -13,7 +16,6 @@ const tconcat: ({string}) -> string = table.concat
 const ceil: (number) -> number = math.ceil
 const floor: (number) -> number = math.floor
 const log10: (number) -> number = math.log10
-
 const sformat: (string, number) -> string = string.format
 
 --> -1 because 2^BASE < RADIX_CHUNK_SIZE
@@ -21,33 +23,36 @@ const RADIX_CHUNK_SIZE: number = Constants.RADIX_CHUNK_SIZE
 
 const BASE: number = Constants.BASE
 
-return function(limbs: {number}): string
-	if #limbs == 0 then
-		return  "0"
+return function(self: IntView): string
+	local callid = math.random(1, 5000)
+	local newView: IntView = Utils.Clone(self) -- dont mutate
+	local limbs: {number} = newView.limbs
+	
+	if Utils.Len(newView) == 0 then
+		return "0"
 	end
-
-	local clone: {number} = tclone(limbs)
-
-	local chunkAmount: number = ceil(#clone * log10(BASE) / floor(log10(RADIX_CHUNK_SIZE)))
+	--print(newView)
+	local len: number = Utils.Len(newView)
+	local chunkAmount: number = ceil(len * log10(BASE) / floor(log10(RADIX_CHUNK_SIZE)))
 	local chunks: {string} = tcreate(chunkAmount, "")
 
 	local chunkIdx: number = chunkAmount
-	while #clone > 0 do
+	while newView.viewEnd >= newView.viewStart do
 		local carry: number = 0
-		for i: number = #clone, 1, -1 do
-			local val: number = clone[i] + carry * BASE
+		for i: number = newView.viewEnd, 1, -1 do
+			local val: number = limbs[i] + carry * BASE
 
 			carry = val % RADIX_CHUNK_SIZE
-			clone[i] = val // RADIX_CHUNK_SIZE
+			limbs[i] = val // RADIX_CHUNK_SIZE
 		end
 
 		--> we write in reverse order
 		chunks[chunkIdx] = sformat("%08d", carry)
 		chunkIdx -= 1
-
-		Utils.StripLeadingZeros(clone)
+		
+		Utils.StripLeadingZeros(newView)
 	end
-
+	
 	local str: string = tconcat(chunks):gsub("^0+", "") -- removes leading zeros, fast
 	return str
 end

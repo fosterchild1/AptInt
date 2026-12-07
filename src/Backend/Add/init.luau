@@ -14,36 +14,36 @@ const tinsert: ({number}, number) -> () = table.insert
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
 
 const BASE: number = Constants.BASE
-const INV_BASE: number = Constants.INV_BASE
 
 Add.AddInt = require("@self/AddInt")
 
 function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
-	local selfLen: number, termLen: number = Utils.LenView(self), Utils.LenView(term)
-	local selfLimbs: {number}, termLimbs: {number} = self.limbs, term.limbs
-	
+	local selfLen: number, termLen: number = Utils.Len(self), Utils.Len(term)
+
 	--> choose the longer number to be self, so loop optimizations can be done
 	--> only need to iterate min(self, term) steps while adding both number,
 	--> then from min(self-term) -> max(self, term) only add the larger number with carry
-	
+
 	local result: IntView
 	if selfLen < termLen then
-		result = Utils.GetAlloc(termLen, termLimbs)
+		result = Utils.GetAlloc(termLen)
 		self, term = term, self
 		selfLen, termLen = termLen, selfLen
 	else
-		result = (inPlace and self or Utils.GetAlloc(selfLen, selfLimbs))
+		result = (inPlace and self or Utils.GetAlloc(selfLen))
 	end
+
+	local selfLimbs: {number}, termLimbs: {number} = self.limbs, term.limbs
 	
 	--> get start indexes, subtract -1 because the loop starts at 1
 	local selfStart: number, termStart: number, resultStart: number = 
 		self.viewStart - 1, 
 		term.viewStart - 1,
 		result.viewStart - 1
-	
+
 	local resultLimbs: {number} = result.limbs
 	local carry: number = 0
-	
+
 	--> add the smaller number first
 	for i: number = 1, termLen do
 		local sum: number = carry + termLimbs[termStart + i] + selfLimbs[selfStart + i]
@@ -53,7 +53,7 @@ function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
 			carry = 1
 			continue
 		end
-		
+
 		resultLimbs[resultStart + i] = sum
 		carry = 0
 	end
@@ -76,7 +76,7 @@ function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
 		end
 		return result
 	end
-	
+
 	--> carry the carry
 	if carry > 0 then 
 		resultLimbs[resultStart + selfLen + 1] = carry 

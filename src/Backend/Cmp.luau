@@ -11,7 +11,7 @@ local Types = require("../Types")
 type IntView = Types.IntView
 
 function Cmp.LowerThan(x: IntView , y: IntView): boolean
-	local xLen: number, yLen: number = Utils.LenView(x), Utils.LenView(y)
+	local xLen: number, yLen: number = Utils.Len(x), Utils.Len(y)
 	
 	if xLen < yLen then
 		return true
@@ -30,8 +30,8 @@ function Cmp.LowerThan(x: IntView , y: IntView): boolean
 	return false 
 end
 
-function Cmp.LowerOrEqualTo(x: IntView, y: IntView): boolean
-	local xLen: number, yLen: number = Utils.LenView(x), Utils.LenView(y)
+function Cmp.LowerOrEqual(x: IntView, y: IntView): boolean
+	local xLen: number, yLen: number = Utils.Len(x), Utils.Len(y)
 	
 	if xLen < yLen then
 		return true
@@ -51,7 +51,7 @@ function Cmp.LowerOrEqualTo(x: IntView, y: IntView): boolean
 end
 
 function Cmp.Equals(x: IntView, y: IntView): boolean
-	if Utils.LenView(x) ~= Utils.LenView(y) then
+	if Utils.Len(x) ~= Utils.Len(y) then
 		return false
 	end
 	
@@ -64,7 +64,7 @@ function Cmp.Equals(x: IntView, y: IntView): boolean
 end
 
 function Cmp.Compare(x: IntView, y: IntView): number
-	local xLen: number, yLen: number = Utils.LenView(x), Utils.LenView(y)
+	local xLen: number, yLen: number = Utils.Len(x), Utils.Len(y)
 	if xLen < yLen then
 		return -1
 	elseif xLen > yLen then

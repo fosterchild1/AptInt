@@ -4,30 +4,42 @@
 
 local Utils = require("../Utils")
 local Constants = require("../../Constants")
+local Types = require("../../Types")
+
+type IntView = Types.IntView
 
 const tclone: ({number}) -> {number} = table.clone
 
 const BASE: number = Constants.BASE
 
-return function(self: {number}, num: number, inPlace: boolean?): {number}
-	local result: {number} = (inPlace and self or tclone(self))
-	local diff: number = result[1] - num
+return function(self: IntView, minuend: number, inPlace: boolean?): IntView
+	local result: IntView = (inPlace and self or Utils.Clone(self))
+	local resultLimbs: {number} = result.limbs
+	
+	local diff: number = resultLimbs[result.viewStart] - minuend
+	local borrow: number = 0
 
-	if diff >= 0 then result[1] = diff return result end
-
-	--> first step of carry loop: carry = num
-	result[1] = diff + BASE
-
-	local resultIndex: number = 2
-	while true do
-		diff = (result[resultIndex] or 0) - 1
+	if diff < 0 then
+		resultLimbs[result.viewStart] = diff + BASE
+		borrow = -1
+	else
+		resultLimbs[result.viewStart] = diff
+		
+		--> no borrow needed
+		Utils.StripLeadingZeros(result)
+		return result
+	end
+	
+	for i: number = result.viewStart + 1, result.viewEnd do
+		local diff: number = borrow + resultLimbs[i]
+		
 		if diff < 0 then
-			result[resultIndex] = diff + BASE
-			resultIndex += 1
+			resultLimbs[i] = diff + BASE
+			borrow = -1
 			continue
 		end
-
-		result[resultIndex] = diff
+		
+		resultLimbs[i] = diff
 		break
 	end
 
