@@ -122,6 +122,5 @@ return function(U: IntView, V: IntView): (IntView, IntView)
 	end
 
 	Utils.StripLeadingZeros(Un)
-	print(quotient, Un)
 	return quotient, Un
 end

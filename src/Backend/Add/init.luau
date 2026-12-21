@@ -18,24 +18,20 @@ const BASE: number = Constants.BASE
 
 Add.AddInt = require("@self/AddInt")
 
-function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
+function Add.AddLimbs(self: IntView, term: IntView, result: IntView): IntView
 	local selfLen: number, termLen: number = ViewUtils.Len(self), ViewUtils.Len(term)
 
 	--> choose the longer number to be self, so loop optimizations can be done
 	--> only need to iterate min(self, term) steps while adding both number,
 	--> then from min(self-term) -> max(self, term) only add the larger number with carry
 
-	local result: IntView
 	if selfLen < termLen then
-		result = Utils.GetAlloc(termLen)
 		self, term = term, self
 		selfLen, termLen = termLen, selfLen
-	else
-		result = (inPlace and self or Utils.GetAlloc(selfLen))
 	end
+	result.viewEnd = result.viewStart + selfLen - 1
 
 	local selfLimbs: {number}, termLimbs: {number} = self.limbs, term.limbs
-	
 	--> get start indexes, subtract -1 because the loop starts at 1
 	local selfStart: number, termStart: number, resultStart: number = 
 		self.viewStart - 1, 
@@ -80,8 +76,7 @@ function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
 
 	--> carry the carry
 	if carry > 0 then 
-		resultLimbs[resultStart + selfLen + 1] = carry 
-		result.viewEnd += 1
+		resultLimbs[resultStart + selfLen + 1] = carry
 	end
 	return result
 end

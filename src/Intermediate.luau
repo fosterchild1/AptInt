@@ -4,6 +4,8 @@
 local Intermediate = {}
 
 
+local ViewUtils = require("./Backend/Utils/ViewUtils")
+local Utils = require("./Backend/Utils/Utils")
 local Add = require("./Backend/Add")
 local Sub = require("./Backend/Sub")
 local Mul = require("./Backend/Mul")
@@ -11,11 +13,12 @@ local Div = require("./Backend/Div")
 local Sqrt = require("./Backend/Sqrt")
 local Radix = require("./Backend/Radix")
 local Cmp = require("./Backend/Cmp")
-local ViewUtils = require("./Backend/Utils/ViewUtils")
 local Types = require("./Types")
 
 type AptInt = Types.AptInt
 type IntView = Types.IntView
+
+const max: (number, number) -> number = math.max
 
 const tclone: ({number}) -> {number} = table.clone
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
@@ -105,10 +108,16 @@ function Intermediate.Add(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 		return Intermediate.Sub(self, NegateRef(term), inPlace)
 	end
 	
-	local resultView: IntView = Add.AddLimbs(ToView(self), ToView(term), inPlace)
-	local result: AptInt = (inPlace and self or FromView(resultView))
+	--> perform addition
+	local selfView: IntView = ToView(self)
 	
-	result.signum = selfSign -- keep sign for same-sign additions	
+	local maxLen: number = max(#self.limbs, #term.limbs)
+	local resultView: IntView = (inPlace and selfView or Utils.GetAlloc(maxLen))
+	Add.AddLimbs(ToView(self), ToView(term), resultView)
+	
+	--> convert to aptint
+	local result: AptInt = (inPlace and self or FromView(resultView))
+	result.signum = selfSign
 	return result
 end
 
@@ -143,8 +152,13 @@ function Intermediate.Sub(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 
 		return result
 	end
-
-	local resultView: IntView = Sub.SubLimbs(ToView(self), ToView(term), inPlace)
+	
+	--> perform subtraction
+	local selfView: IntView = ToView(self)
+	local resultView: IntView = (inPlace and selfView or Utils.GetAlloc(#self.limbs))
+	Sub.SubLimbs(ToView(self), ToView(term), resultView)
+	
+	--> convert to aptint
 	local result: AptInt = (inPlace and self or FromView(resultView))
 	return result
 end
@@ -165,7 +179,6 @@ function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
 	if #factorLimbs == 1 then
 		resultView = Mul.MulInt(ToView(self), factorLimbs[1])
 	else
-		print(self, factor)
 		resultView = Mul.MulLimbs(ToView(self), ToView(factor))
 	end
 

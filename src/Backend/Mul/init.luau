@@ -52,30 +52,39 @@ Mul.MulInt = require("@self/MulInt")
 Mul.MulBasecase = require("@self/MulBasecase")
 
 local function MulKaratsuba(a: IntView, b: IntView, 
-							rp: IntView, tp: IntView): IntView
+							rp: IntView, tp: IntView)
 	
 	local m2: number = (max(ViewUtils.Len(a), ViewUtils.Len(b)) + 1)//2
 
-	local a0: IntView, b0: IntView = ViewLower(a, m2), ViewUpper(b, m2)
-	local a1: IntView, b1: IntView = ViewLower(a, m2), ViewUpper(b, m2)
-
-	local p0: IntView = Mul.MulInto(a0, b0, rp, tp) -- doesn't need edit
+	local a0: IntView, b0: IntView = ViewLower(a, m2), ViewLower(b, m2)
+	local a1: IntView, b1: IntView = ViewUpper(a, m2), ViewUpper(b, m2)
 	
-	local p1: IntView = Mul.MulLimbs(AddLimbs(a0, a1, true), AddLimbs(b0, b1, true))
-	local p2: IntView = Mul.MulLimbs(a1, b1)
+	local p0Slice: IntView = ViewLower(rp, 2*m2)
+	local p2Slice: IntView = ViewUpper(rp, 2*m2)
 	
-	--> result = (z2 << m2 + (z1 - z2 - z0)) << m2 + z0
+	local a0a1Slice: IntView = ViewLower(tp, m2+1)
+	local b0b1Slice: IntView = ViewSlice(tp, m2+1, 2*m2+1)
 	
-	local result: IntView = LeftShift(p2, m2)	
+	local p1rp: IntView = ViewSlice(tp, 2*m2+2, 4*m2+3)
+	local p1tp: IntView = ViewUpper(tp, 4*m2+4)
+	--print(p0Slice, p2Slice, a0a1Slice, b0b1Slice, p1rp, p1tp)
+	--> do not need any allocations, they will recurse down eventually into mulbasecase
+	local p0: IntView = Mul.MulInto(a0, b0, p0Slice, p1tp)
+	local p2: IntView = Mul.MulInto(a1, b1, p2Slice, p1tp)
 	
-	SubLimbs(p1, p2, true)
-	SubLimbs(p1, p0, true)
-	result = AddLimbs(result, p1, true)
+	--> p1 = (a0+a1)(b0+b1)
+	AddLimbs(a0, a1, a0a1Slice); AddLimbs(b0, b1, b0b1Slice)
 	
-	LeftShift(result, m2, true)
-	AddLimbs(result, p0, true)
+	local p1: IntView = Mul.MulInto(a0a1Slice, b0b1Slice, p1rp, p1tp)
 	
-	return result
+	--> result is now [ p2 ][ p0 ] = p2 << m2*2 + p0
+	--> result needs to be = (p2 << m2 + (p1 - p2 - p0)) << m2 + p0
+	local rpAddend: IntView = ViewSlice(rp, m2, 4*m2-1)
+	--print(p1, p2, p0)
+	SubLimbs(p1, p2, p1)
+	SubLimbs(p1, p0, p1)
+	
+	AddLimbs(rpAddend, p1, rpAddend)
 end
 
 local function MulToom3(x: {number}, y: {number}): {number}
@@ -166,10 +175,10 @@ function Mul.MulInto(self: IntView, factor: IntView,
 	
 	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
 		Mul.MulBasecase(self, factor, rp)
-	elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
+	else--[[if selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then]]
 		MulKaratsuba(self, factor, rp, tp)
-	else
-		MulToom3(self, factor, rp, tp)
+	--[[else
+		MulToom3(self, factor, rp, tp)]]
 	end
 	
 	Utils.StripLeadingZeros(rp)
@@ -185,12 +194,12 @@ function Mul.MulLimbs(self: IntView, factor: IntView): IntView
 	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
 		rp = Utils.GetAlloc(selfLen + factorLen)
 		Mul.MulBasecase(self, factor, rp)
-	else--[[if selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
+	else--[[if selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then]]
 		rpLen, tpLen = ScratchUtils.SizeMulKaratsuba(self, factor)
 		rp, tp = Utils.GetAlloc(rpLen), Utils.GetAlloc(tpLen)
 
 		MulKaratsuba(self, factor, rp, tp)
-	else
+	--[[else
 		MulToom3(self, factor)]]
 	end
 

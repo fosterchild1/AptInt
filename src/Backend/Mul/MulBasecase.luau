@@ -14,7 +14,7 @@ const min: (number, number) -> number = math.min
 const BASE: number = Constants.BASE
 
 -- Normal O(n^2) algorithm
-return function(self: IntView, factor: IntView, result: IntView): IntView
+return function(self: IntView, factor: IntView, result: IntView)
 	local selfLen: number, factorLen: number = ViewUtils.Len(self), ViewUtils.Len(factor)
 	local selfStart: number, factorStart: number, resultStart: number =
 		self.viewStart - 1, 
@@ -32,22 +32,19 @@ return function(self: IntView, factor: IntView, result: IntView): IntView
 	local carry: number = 0
 	for i: number = 1, len do
 		local p: number = carry
-		local iplus: number = i + 1
+		local sum: number = selfStart + factorStart + i + 1
 
-		for j: number = max(i - factorLen, 1), min(i, selfLen) do
-			p += selfLimbs[selfStart + j] * factorLimbs[factorStart + iplus - j]
+		for j: number = selfStart + max(i - factorLen, 1), selfStart + min(i, selfLen) do
+			p += selfLimbs[j] * factorLimbs[sum - j]
 		end
 
-		-- apply carry to current limb 
-		if p >= BASE then 
-			carry = p // BASE 
+		if p >= BASE then
+			carry = p // BASE
 			resultLimbs[resultStart + i] = p % BASE
 			continue
-		end 
+		end
 
 		carry = 0
 		resultLimbs[resultStart + i] = p
 	end
-
-	return result
 end

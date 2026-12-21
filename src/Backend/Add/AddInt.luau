@@ -12,6 +12,7 @@ const tclone: ({number}) -> {number} = table.clone
 
 const BASE: number = Constants.BASE
 
+--> TODO: modify with new self, addend, result syntax
 return function(self: IntView, addend: number, inPlace: boolean?): IntView
 	local result: IntView = (inPlace and self or ViewUtils.Clone(self))
 	local resultLimbs: {number} = result.limbs

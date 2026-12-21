@@ -57,15 +57,14 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 	local a1Len: number, b1Len: number = SizeUpper(x, m2), SizeUpper(y, m2)
 	
 	--> check if rec needs to be allocated too
-	if a0Len >= KARATSUBA_THRESHOLD or b0Len >= KARATSUBA_THRESHOLD
-	or a1Len >= KARATSUBA_THRESHOLD or b1Len >= KARATSUBA_THRESHOLD then
-		
-		--> a1+a0, b1+b0 lengths
-		SetDummy(dummyView1, 1, max(a0Len, a1Len) + 1)
-		SetDummy(dummyView2, 1, max(b0Len, b1Len) + 1)
-		
-		local _: number, recTp: number = ScratchUtils.SizeMulKaratsuba(dummyView1, dummyView2)
-		return rp, (tp + recTp)
+	local sumA = max(a0Len, a1Len) + 1
+	local sumB = max(b0Len, b1Len) + 1
+
+	if sumA >= KARATSUBA_THRESHOLD and sumB >= KARATSUBA_THRESHOLD then
+		SetDummy(dummyView1, 1, sumA)
+		SetDummy(dummyView2, 1, sumB)
+		local _, recTp = ScratchUtils.SizeMulKaratsuba(dummyView1, dummyView2)
+		return rp, tp + recTp
 	end
 	
 	return rp, tp 

@@ -65,7 +65,6 @@ end
 
 function Cmp.Compare(x: IntView, y: IntView): number
 	local xLen: number, yLen: number = ViewUtils.Len(x), ViewUtils.Len(y)
-	print(x, y, xLen, yLen)
 	if xLen < yLen then
 		return -1
 	elseif xLen > yLen then

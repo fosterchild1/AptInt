@@ -100,7 +100,6 @@ function Utils.StripLeadingZeros(self: IntView): ()
 
 	local endIdx: number = self.viewEnd
 	while endIdx >= start and limbs[endIdx] == 0 do
-		limbs[endIdx] = nil
 		endIdx -= 1
 	end
 	

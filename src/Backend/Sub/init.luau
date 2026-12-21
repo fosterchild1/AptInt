@@ -17,23 +17,23 @@ const BASE: number = Constants.BASE
 
 Sub.SubInt = require("@self/SubInt")
 
-function Sub.SubLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
+function Sub.SubLimbs(self: IntView, term: IntView, result: IntView): IntView
 	local selfLen: number = ViewUtils.Len(self)
-	local result: IntView = (inPlace and self or Utils.GetAlloc(selfLen, self.limbs))
-
+	
 	local selfLimbs: {number}, termLimbs: {number}, resultLimbs: {number} = 
 		self.limbs, 
 		term.limbs,
 		result.limbs
 
-	--> get view starts, -1 to acount for the loop starting at 1
+	--> get view starts
 	local selfStart: number, termStart: number, resultStart: number = 
-		self.viewStart - 1,
-		term.viewStart - 1,
-		result.viewStart - 1
+		self.viewStart,
+		term.viewStart,
+		result.viewStart
 
 	local borrow: number = 0
-	for i: number = 1, selfLen do
+	for i: number = 0, selfLen-1 do
+		--print(selfStart + i, termStart + i)
 		local diff: number = borrow + selfLimbs[selfStart + i] - (termLimbs[termStart + i] or 0)
 
 		if diff < 0 then
