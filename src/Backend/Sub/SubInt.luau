@@ -2,7 +2,8 @@
 --!strict
 --!optimize 2
 
-local Utils = require("../Utils")
+local Utils = require("../Utils/Utils")
+local ViewUtils = require("../Utils/ViewUtils")
 local Constants = require("../../Constants")
 local Types = require("../../Types")
 
@@ -13,7 +14,7 @@ const tclone: ({number}) -> {number} = table.clone
 const BASE: number = Constants.BASE
 
 return function(self: IntView, minuend: number, inPlace: boolean?): IntView
-	local result: IntView = (inPlace and self or Utils.Clone(self))
+	local result: IntView = (inPlace and self or ViewUtils.Clone(self))
 	local resultLimbs: {number} = result.limbs
 	
 	local diff: number = resultLimbs[result.viewStart] - minuend

@@ -2,22 +2,15 @@
 --!strict
 --!optimize 2
 
-local Utils = require("../Utils")
+local Utils = require("../Utils/Utils")
+local ViewUtils = require("../Utils/ViewUtils")
 local Constants = require("../../Constants")
 local Mul = require("../Mul")
 local Types = require("../../Types")
 
 type IntView = Types.IntView
 
--- ================================
---> OPTIMIAZTION FUNCTION CONSTANTS
--- ================================
-
 const floor: (number) -> number = math.floor
-
--- =================
---> NORMAL CONSTANTS
--- =================
 
 const BASE: number = Constants.BASE
 const INV_BASE: number = Constants.INV_BASE
@@ -28,8 +21,8 @@ return function(U: IntView, V: IntView): (IntView, IntView)
 	--> MulInt also uses getalloc inside
 	
 	--> d0. defs
-	local n: number = Utils.Len(V)
-	local m: number = Utils.Len(U) - n
+	local n: number = ViewUtils.Len(V)
+	local m: number = ViewUtils.Len(U) - n
 
 	local Vlimbs: {number} = V.limbs
 
@@ -129,6 +122,6 @@ return function(U: IntView, V: IntView): (IntView, IntView)
 	end
 
 	Utils.StripLeadingZeros(Un)
-
+	print(quotient, Un)
 	return quotient, Un
 end

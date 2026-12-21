@@ -4,14 +4,14 @@
 
 local Cmp = {}
 
-local Utils = require("./Utils")
+local ViewUtils = require("./Utils/ViewUtils")
 local Constants = require("../Constants")
 local Types = require("../Types")
 
 type IntView = Types.IntView
 
 function Cmp.LowerThan(x: IntView , y: IntView): boolean
-	local xLen: number, yLen: number = Utils.Len(x), Utils.Len(y)
+	local xLen: number, yLen: number = ViewUtils.Len(x), ViewUtils.Len(y)
 	
 	if xLen < yLen then
 		return true
@@ -31,7 +31,7 @@ function Cmp.LowerThan(x: IntView , y: IntView): boolean
 end
 
 function Cmp.LowerOrEqual(x: IntView, y: IntView): boolean
-	local xLen: number, yLen: number = Utils.Len(x), Utils.Len(y)
+	local xLen: number, yLen: number = ViewUtils.Len(x), ViewUtils.Len(y)
 	
 	if xLen < yLen then
 		return true
@@ -51,7 +51,7 @@ function Cmp.LowerOrEqual(x: IntView, y: IntView): boolean
 end
 
 function Cmp.Equals(x: IntView, y: IntView): boolean
-	if Utils.Len(x) ~= Utils.Len(y) then
+	if ViewUtils.Len(x) ~= ViewUtils.Len(y) then
 		return false
 	end
 	
@@ -64,7 +64,8 @@ function Cmp.Equals(x: IntView, y: IntView): boolean
 end
 
 function Cmp.Compare(x: IntView, y: IntView): number
-	local xLen: number, yLen: number = Utils.Len(x), Utils.Len(y)
+	local xLen: number, yLen: number = ViewUtils.Len(x), ViewUtils.Len(y)
+	print(x, y, xLen, yLen)
 	if xLen < yLen then
 		return -1
 	elseif xLen > yLen then

@@ -2,16 +2,15 @@
 --!strict
 --!optimize 2
 
+local ViewUtils = require("../Utils/ViewUtils")
 local Constants = require("../../Constants")
 local Add = require("../Add")
 local Mul = require("../Mul")
-local Utils = require("../Utils")
 local Types = require("../../Types")
 
 type IntView = Types.IntView
 
---> FUNCTION CONSTANTS
-const ToView = Utils.ToView
+const ToView = ViewUtils.ToView
 
 const tcreate: <V>(number, V?) -> {V} = table.create
 

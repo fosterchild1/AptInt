@@ -5,7 +5,8 @@
 local Add = {}
 
 local Constants = require("../Constants")
-local Utils = require("./Utils")
+local Utils = require("./Utils/Utils")
+local ViewUtils = require("./Utils/ViewUtils")
 local Types = require("../Types")
 
 type IntView = Types.IntView
@@ -18,7 +19,7 @@ const BASE: number = Constants.BASE
 Add.AddInt = require("@self/AddInt")
 
 function Add.AddLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
-	local selfLen: number, termLen: number = Utils.Len(self), Utils.Len(term)
+	local selfLen: number, termLen: number = ViewUtils.Len(self), ViewUtils.Len(term)
 
 	--> choose the longer number to be self, so loop optimizations can be done
 	--> only need to iterate min(self, term) steps while adding both number,

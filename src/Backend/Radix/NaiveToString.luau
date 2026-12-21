@@ -2,13 +2,13 @@
 --!strict
 --!optimize 2
 
+local Utils = require("../Utils/Utils")
+local ViewUtils = require("../Utils/ViewUtils")
 local Constants = require("../../Constants")
-local Utils = require("../Utils")
 local Types = require("../../Types")
 
 type IntView = Types.IntView
 
---> FUNCTION CONSTANTS
 const tcreate: <V>(number, V?) -> {V} = table.create
 const tclone: ({number}) -> {number} = table.clone
 const tconcat: ({string}) -> string = table.concat
@@ -24,15 +24,14 @@ const RADIX_CHUNK_SIZE: number = Constants.RADIX_CHUNK_SIZE
 const BASE: number = Constants.BASE
 
 return function(self: IntView): string
-	local callid = math.random(1, 5000)
-	local newView: IntView = Utils.Clone(self) -- dont mutate
+	local newView: IntView = ViewUtils.Clone(self) -- dont mutate
 	local limbs: {number} = newView.limbs
 	
-	if Utils.Len(newView) == 0 then
+	if ViewUtils.Len(newView) == 0 then
 		return "0"
 	end
 	--print(newView)
-	local len: number = Utils.Len(newView)
+	local len: number = ViewUtils.Len(newView)
 	local chunkAmount: number = ceil(len * log10(BASE) / floor(log10(RADIX_CHUNK_SIZE)))
 	local chunks: {string} = tcreate(chunkAmount, "")
 

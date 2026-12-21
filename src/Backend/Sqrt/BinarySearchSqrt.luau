@@ -2,26 +2,18 @@
 --!strict
 --!optimize 2
 
+local ViewUtils = require("../Utils/ViewUtils")
 local Add = require("../Add")
 local Sub = require("../Sub")
 local Mul = require("../Mul")
 local Div = require("../Div")
 local Cmp = require("../Cmp")
-local Utils = require("../Utils")
 local Types = require("../../Types")
 
 type IntView = Types.IntView
 
--- ================================
---> OPTIMIAZTION FUNCTION CONSTANTS
--- ================================
-
-const ToView = Utils.ToView
+const ToView = ViewUtils.ToView
 const AddLimbs = Add.AddLimbs
-
--- =================
---> NORMAL CONSTANTS
--- =================
 
 const tcreate: (number, number) -> {number} = table.create
 
@@ -29,7 +21,7 @@ return function(n: IntView) : IntView
 	--> get low and high, range of high to low is BASE
 	--> at most log2 BASE checks
 
-	local half: number = (Utils.Len(n) + 1)//2
+	local half: number = (ViewUtils.Len(n) + 1)//2
 	local low: {number} = tcreate(half, 0) -- initial guess
 	low[#low] = 1
 

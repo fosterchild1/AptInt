@@ -4,7 +4,7 @@
 
 local Pow = {}
 
-local Utils = require("./Utils")
+local ViewUtils = require("./Utils/ViewUtils")
 local Mul = require("./Mul")
 local Div = require("./Div")
 local Types = require("../Types")
@@ -17,7 +17,7 @@ function Pow.PowLimbs(self: IntView, exp: IntView): IntView
 	--> exponentiation by squaring
 	local result: IntView = {limbs = {1}, viewStart = 1, viewEnd = 1}
 	
-	while Utils.Len(exp) > 0 do
+	while ViewUtils.Len(exp) > 0 do
 		if exp.limbs[exp.viewStart] % 2 == 1 then
 			result = Mul.MulLimbs(result, self)
 		end

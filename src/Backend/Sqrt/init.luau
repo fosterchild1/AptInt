@@ -4,7 +4,7 @@
 
 local Sqrt = {}
 
-local Utils = require("./Utils")
+local Utils = require("./Utils/Utils")
 local Constants = require("../Constants")
 local Add = require("./Add")
 local Sub = require("./Sub")

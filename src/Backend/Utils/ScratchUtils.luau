@@ -4,7 +4,7 @@
 
 local ScratchUtils = {}
 
-local Utils = require("./Utils")
+local ViewUtils = require("./ViewUtils")
 local Constants = require("../../Constants")
 local Types = require("../../Types")
 
@@ -23,17 +23,17 @@ local function SetDummy(dummy: IntView, vStart: number, vEnd: number): ()
 end
 
 local function SizeLower(x: IntView, n: number): number
-	return math.min(Utils.Len(x), n)
+	return math.min(ViewUtils.Len(x), n)
 end
 
 local function SizeUpper(x: IntView, n: number): number
-	local len: number = Utils.Len(x)
+	local len: number = ViewUtils.Len(x)
 	if len < n then return 0 end
 	return len - n
 end
 
 function ScratchUtils.SizeMul(x: IntView, y: IntView): number
-	return Utils.Len(x) + Utils.Len(y)
+	return ViewUtils.Len(x) + ViewUtils.Len(y)
 end
 
 function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
@@ -48,7 +48,7 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 		total space: 4*m2 + 4 + rec(a1 + a0, b1 + b0)
 	]]
 	
-	local m2: number = (max(Utils.Len(x), Utils.Len(y)) + 1)//2
+	local m2: number = (max(ViewUtils.Len(x), ViewUtils.Len(y)) + 1)//2
 	
 	local rp: number = 4*m2
 	local tp: number = 4*m2 + 4

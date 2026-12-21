@@ -5,6 +5,7 @@
 local Mul = {}
 
 local Utils = require("./Utils/Utils")
+local ViewUtils = require("./Utils/ViewUtils")
 local ScratchUtils = require("./Utils/ScratchUtils")
 local Constants = require("../Constants")
 local Add = require("./Add")
@@ -19,9 +20,9 @@ type IntView = Types.IntView
 -- ================================
 
 const ReturnAlloc = Utils.ReturnAlloc
-const GetUpper = Utils.GetUpper
-const GetLower = Utils.GetLower
-const GetSlice = Utils.GetSlice
+const ViewLower = ViewUtils.ViewLower
+const ViewUpper = ViewUtils.ViewUpper
+const ViewSlice = ViewUtils.ViewSlice
 const LeftShift = Utils.LeftShift
 
 const AddLimbs = Add.AddLimbs
@@ -50,26 +51,29 @@ const INV_BASE: number = Constants.INV_BASE
 Mul.MulInt = require("@self/MulInt")
 Mul.MulBasecase = require("@self/MulBasecase")
 
-local function MulKaratsuba(x: IntView, y: IntView, scratch: IntView): IntView
-	local m2: number = (max(Utils.Len(x), Utils.Len(y)) + 1)//2
+local function MulKaratsuba(a: IntView, b: IntView, 
+							rp: IntView, tp: IntView): IntView
+	
+	local m2: number = (max(ViewUtils.Len(a), ViewUtils.Len(b)) + 1)//2
 
-	local low1: IntView, low2: IntView = GetLower(x, m2), GetLower(y, m2)
-	local high1: IntView, high2: IntView = GetUpper(x, m2), GetUpper(y, m2)
+	local a0: IntView, b0: IntView = ViewLower(a, m2), ViewUpper(b, m2)
+	local a1: IntView, b1: IntView = ViewLower(a, m2), ViewUpper(b, m2)
 
-	local z0: IntView = Mul.MulLimbs(low1, low2)
-	local z1: IntView = Mul.MulLimbs(AddLimbs(low1, high1, true), AddLimbs(low2, high2, true))
-	local z2: IntView = Mul.MulLimbs(high1, high2)
+	local p0: IntView = Mul.MulInto(a0, b0, rp, tp) -- doesn't need edit
+	
+	local p1: IntView = Mul.MulLimbs(AddLimbs(a0, a1, true), AddLimbs(b0, b1, true))
+	local p2: IntView = Mul.MulLimbs(a1, b1)
 	
 	--> result = (z2 << m2 + (z1 - z2 - z0)) << m2 + z0
 	
-	local result: IntView = LeftShift(z2, m2)	
+	local result: IntView = LeftShift(p2, m2)	
 	
-	SubLimbs(z1, z2, true)
-	SubLimbs(z1, z0, true)
-	result = AddLimbs(result, z1, true)
+	SubLimbs(p1, p2, true)
+	SubLimbs(p1, p0, true)
+	result = AddLimbs(result, p1, true)
 	
 	LeftShift(result, m2, true)
-	AddLimbs(result, z0, true)
+	AddLimbs(result, p0, true)
 	
 	return result
 end
@@ -155,38 +159,45 @@ local function MulToom3(x: {number}, y: {number}): {number}
 	return result
 end
 
-function Mul.MulInto(self: IntView, factor: IntView, scratch: IntView): IntView
-	local selfLen: number, factorLen: number = Utils.Len(self), Utils.Len(factor)
+function Mul.MulInto(self: IntView, factor: IntView, 
+					rp: IntView, tp: IntView): IntView
+	
+	local selfLen: number, factorLen: number = ViewUtils.Len(self), ViewUtils.Len(factor)
 	
 	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
-		Mul.MulBasecase(self, factor, scratch)
+		Mul.MulBasecase(self, factor, rp)
 	elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
-		MulKaratsuba(self, factor, scratch)
+		MulKaratsuba(self, factor, rp, tp)
 	else
-		MulToom3(self, factor, scratch)
+		MulToom3(self, factor, rp, tp)
 	end
 	
-	Utils.StripLeadingZeros(scratch)
-	return scratch
+	Utils.StripLeadingZeros(rp)
+	return rp
 end
 
 function Mul.MulLimbs(self: IntView, factor: IntView): IntView
-	local selfLen: number, factorLen: number = Utils.Len(self), Utils.Len(factor)
+	local selfLen: number, factorLen: number = ViewUtils.Len(self), ViewUtils.Len(factor)
 	
-	local scratch: IntView
+	local rp: IntView, tp: IntView
+	local rpLen: number, tpLen: number
+	
 	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
-		scratch = Utils.GetAlloc(ScratchUtils.SizeMulKaratsuba(self, factor))
-		
-		Mul.MulBasecase(self, factor, scratch)
-	elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
-		scratch = Utils.GetAlloc(selfLen + factorLen) -- TODO temp
-		MulKaratsuba(self, factor, scratch)
+		rp = Utils.GetAlloc(selfLen + factorLen)
+		Mul.MulBasecase(self, factor, rp)
+	else--[[if selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
+		rpLen, tpLen = ScratchUtils.SizeMulKaratsuba(self, factor)
+		rp, tp = Utils.GetAlloc(rpLen), Utils.GetAlloc(tpLen)
+
+		MulKaratsuba(self, factor, rp, tp)
 	else
-		MulToom3(self, factor)
+		MulToom3(self, factor)]]
 	end
 
-	Utils.StripLeadingZeros(scratch)
-	return scratch
+	if tp then Utils.ReturnAlloc(tp) end
+	
+	Utils.StripLeadingZeros(rp)
+	return rp
 end
 
 return table.freeze(Mul)

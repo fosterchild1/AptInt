@@ -4,8 +4,9 @@
 
 local Utils = {}
 
-local Constants = require("../Constants")
-local Types = require("../Types")
+local ViewUtils = require("./ViewUtils")
+local Constants = require("../../Constants")
+local Types = require("../../Types")
 
 type IntView = Types.IntView
 
@@ -82,7 +83,8 @@ function Utils.GetAlloc(size: number): IntView
 	}
 end
 
-function Utils.ReturnAlloc(alloc: {number}): ()
+function Utils.ReturnAlloc(self: IntView): ()
+	local alloc: {number} = self.limbs
 	local size: number = #alloc
 	if size < ALLOC_MIN_SIZE then return end
 
@@ -105,23 +107,6 @@ function Utils.StripLeadingZeros(self: IntView): ()
 	self.viewEnd = endIdx
 end
 
---> get lower n limbs
-function Utils.GetLower(result: IntView, limbs: IntView, n: number): IntView
-	return tmove(limbs, limbs.viewStart, n, result.viewStart, result)
-end
-
---> get upper n limbs
-function Utils.GetUpper(limbs: {number}, n: number): {number}
-	local moveTo: {number} = Utils.GetAlloc(#limbs - n)
-	return tmove(limbs, n+1, #limbs, 1, moveTo)
-end
-
---> get limbs from startIdx to endIdx
-function Utils.GetSlice(limbs: {number}, startIdx: number, endIdx: number): {number}
-	local moveTo: {number} = Utils.GetAlloc(endIdx - startIdx + 1)
-	return tmove(limbs, startIdx, endIdx, 1, moveTo)
-end
-
 function Utils.LeftShift(limbs: {number}, amount: number, inPlace: boolean?): {number}
 	local limbLen: number = #limbs
 	if limbLen == 0 then return limbs end
@@ -140,7 +125,7 @@ function Utils.LeftShift(limbs: {number}, amount: number, inPlace: boolean?): {n
 end
 
 function Utils.DivByInt(self: IntView, div: number, inPlace: boolean?): (IntView, IntView)
-	local selfLen: number = Utils.Len(self)
+	local selfLen: number = ViewUtils.Len(self)
 	local quotient: IntView = (inPlace and self or Utils.GetAlloc(selfLen))
 	
 	local selfLimbs: {number}, quotLimbs: {number} = self.limbs, quotient.limbs
@@ -182,30 +167,6 @@ function Utils.DivByReciprocal(self: IntView, div: number, inPlace: boolean?): I
 
 	Utils.StripLeadingZeros(quotient)
 	return quotient
-end
-
-function Utils.Len(view: IntView): number
-	return view.viewEnd - view.viewStart + 1
-end
-
-function Utils.Clone(view: IntView): IntView
-	return {
-		limbs = tclone(view.limbs),
-		viewStart = view.viewStart,
-		viewEnd = view.viewEnd
-	}
-end
-
-function Utils.Limbs(view: IntView): {number}
-	return tmove(view.limbs, view.viewStart, view.viewEnd, 1, {})
-end
-
-function Utils.ToView(limbs: {number}): IntView
-	return {
-		limbs = limbs,
-		viewStart = 1,
-		viewEnd = #limbs,
-	}
 end
 
 return Utils

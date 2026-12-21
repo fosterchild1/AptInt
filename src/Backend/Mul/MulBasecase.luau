@@ -2,28 +2,20 @@
 --!strict
 --!optimize 2
 
-local Utils = require("../Utils")
+local ViewUtils = require("../Utils/ViewUtils")
 local Constants = require("../../Constants")
 local Types = require("../../Types")
 
 type IntView = Types.IntView
 
--- ================================
---> OPTIMIAZTION FUNCTION CONSTANTS
--- ================================
-
 const max: (number, number) -> number = math.max
 const min: (number, number) -> number = math.min
-
--- =================
---> NORMAL CONSTANTS
--- =================
 
 const BASE: number = Constants.BASE
 
 -- Normal O(n^2) algorithm
 return function(self: IntView, factor: IntView, result: IntView): IntView
-	local selfLen: number, factorLen: number = Utils.Len(self), Utils.Len(factor)
+	local selfLen: number, factorLen: number = ViewUtils.Len(self), ViewUtils.Len(factor)
 	local selfStart: number, factorStart: number, resultStart: number =
 		self.viewStart - 1, 
 		factor.viewStart - 1,

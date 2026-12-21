@@ -11,7 +11,7 @@ local Div = require("./Backend/Div")
 local Sqrt = require("./Backend/Sqrt")
 local Radix = require("./Backend/Radix")
 local Cmp = require("./Backend/Cmp")
-local Utils = require("./Backend/Utils")
+local ViewUtils = require("./Backend/Utils/ViewUtils")
 local Types = require("./Types")
 
 type AptInt = Types.AptInt
@@ -29,7 +29,7 @@ local function NegateRef(n: AptInt): AptInt
 	}, APTINT_MTBL :: never) :: AptInt
 end
 
-local function ToView(a: AptInt): IntView return Utils.ToView(a.limbs) end
+local function ToView(a: AptInt): IntView return ViewUtils.ToView(a.limbs) end
 
 local function FromView(view: IntView): AptInt
 	local viewStart: number, viewEnd: number = view.viewStart, view.viewEnd
@@ -182,6 +182,7 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	--> CASES
 	local selfView: IntView, divisorView: IntView = ToView(self), ToView(divisor)
 	if divSign == 0 or selfSign == 0 then -- division by 0
+		print("yo")
 		return FromLimbs({}), FromLimbs({})
 	end
 
@@ -206,7 +207,7 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	
 	--> perform division
 	local quotView: IntView, remView: IntView
-	if Utils.Len(divisorView) == 1 then -- single limb division
+	if ViewUtils.Len(divisorView) == 1 then -- single limb division
 		quotView, remView = Div.DivByInt(selfView, divisorView.limbs[divisorView.viewStart])
 	else
 		quotView, remView = Div.DivLimbs(selfView, divisorView)
@@ -215,7 +216,7 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	--> correct remainder
 	local remainder: AptInt = FromView(remView)
 	remainder = CorrectRemainder(self, divisor, remainder)
-	if not sameSign and Utils.Len(remView) > 0 then
+	if not sameSign and ViewUtils.Len(remView) > 0 then
 		--> floor semantics: mixed-sign non-exact division needs one extra step
 		Add.AddInt(quotView, 1, true)
 	end

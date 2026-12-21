@@ -2,19 +2,15 @@
 --!strict
 --!optimize 2
 
+local ViewUtils = require("../Utils/ViewUtils")
 local Add = require("../Add")
 local Div = require("../Div")
 local Cmp = require("../Cmp")
-local Utils = require("../Utils")
 local Types = require("../../Types")
 
 type IntView = Types.IntView
 
--- ================================
---> OPTIMIAZTION FUNCTION CONSTANTS
--- ================================
-
-const ToView = Utils.ToView
+const ToView = ViewUtils.ToView
 const AddLimbs = Add.AddLimbs
 
 const tcreate: (number, number) -> {number} = table.create
@@ -23,10 +19,10 @@ return function(n: IntView): IntView
 	local prev2: IntView = ToView{1}
 
 	-- local prev1 = AP_ONE:LeftShift((#n.limbs-1)//2) -- initial guess
-	local prev1: {number} = tcreate(Utils.Len(n)//2, 0)-- ^^
+	local prev1: {number} = tcreate(ViewUtils.Len(n)//2, 0)-- ^^
 	prev1[#prev1] = 1
 	
-	local prevView: IntView = Utils.ToView(prev1)
+	local prevView: IntView = ViewUtils.ToView(prev1)
 
 	while true do
 		local q: IntView, _: IntView = Div.DivLimbs(n, prevView)

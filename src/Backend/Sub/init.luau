@@ -4,7 +4,8 @@
 
 local Sub = {}
 
-local Utils = require("./Utils")
+local Utils = require("./Utils/Utils")
+local ViewUtils = require("./Utils/ViewUtils")
 local Constants = require("../Constants")
 local Types = require("../Types")
 
@@ -17,7 +18,7 @@ const BASE: number = Constants.BASE
 Sub.SubInt = require("@self/SubInt")
 
 function Sub.SubLimbs(self: IntView, term: IntView, inPlace: boolean?): IntView
-	local selfLen: number = Utils.Len(self)
+	local selfLen: number = ViewUtils.Len(self)
 	local result: IntView = (inPlace and self or Utils.GetAlloc(selfLen, self.limbs))
 
 	local selfLimbs: {number}, termLimbs: {number}, resultLimbs: {number} = 

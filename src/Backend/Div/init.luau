@@ -4,7 +4,8 @@
 
 local Div = {}
 
-local Utils = require("./Utils")
+local Utils = require("./Utils/Utils")
+local ViewUtils = require("./Utils/ViewUtils")
 local Constants = require("../Constants")
 local Mul = require("./Mul")
 local Add = require("./Add")
@@ -18,9 +19,9 @@ type IntView = Types.IntView
 -- ================================
 
 const ReturnAlloc = Utils.ReturnAlloc
-const GetUpper = Utils.GetUpper
-const GetLower = Utils.GetLower
-const GetSlice = Utils.GetSlice
+const ViewUpper = ViewUtils.ViewUpper
+const ViewLower = ViewUtils.ViewLower
+const ViewSlice = ViewUtils.ViewSlice
 const LeftShift = Utils.LeftShift
 
 const AddLimbs = Add.AddLimbs
@@ -117,17 +118,17 @@ function DivBZ2n1n(A: {number}, B: {number}, noRet: boolean?): ({number}, {numbe
 	local k: number = bLen//2
 
 	--> get a1,a2,a3,a4 and b1,b2, where a=[a1,a2,a3,a4] and b=[b1,b2]
-	local b1: {number}, b2: {number} = GetUpper(B, k), GetLower(B, k)
+	local b1: {number}, b2: {number} = ViewUpper(B, k), ViewLower(B, k)
 	
-	local a1: {number}, a2: {number} = GetSlice(A, 3*k+1, 4*k), GetSlice(A, 2*k+1, 3*k)
-	local a3: {number} = GetSlice(A, k+1, 2*k)
+	local a1: {number}, a2: {number} = ViewSlice(A, 3*k+1, 4*k), ViewSlice(A, 2*k+1, 3*k)
+	local a3: {number} = ViewSlice(A, k+1, 2*k)
 
 	--> get q1,R
 	local q1: {number}, r: {number} = DivBZ3n2n(a1, a2, a3, b1, b2)
 	
 	ReturnAlloc(a1); ReturnAlloc(a2); ReturnAlloc(a3)
-	local r1: {number}, r2: {number} = GetUpper(r, k), GetLower(r, k)
-	local a4: {number} = GetLower(A, k)
+	local r1: {number}, r2: {number} = ViewUpper(r, k), ViewLower(r, k)
+	local a4: {number} = ViewLower(A, k)
 	local q2: {number}, S: {number} = DivBZ3n2n(r1, r2, a4, b1, b2)
 
 	--> Q=[q1,q2]
@@ -172,8 +173,8 @@ local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number}
 	local t: number = max(ceil(r/n), 2)
 
 	--> 6. calculate z
-	local zHi: {number} = GetSlice(aShifted, (t - 1) * n + 1, t * n)
-	local zLo: {number} = GetSlice(aShifted, (t - 2) * n + 1, (t - 1) * n)
+	local zHi: {number} = ViewSlice(aShifted, (t - 1) * n + 1, t * n)
+	local zLo: {number} = ViewSlice(aShifted, (t - 2) * n + 1, (t - 1) * n)
 	local z: {number} = AddLimbs(LeftShift(zHi, n, true), zLo, true)
 
 	--> 7. for i = t - 2, 1 do
@@ -182,7 +183,7 @@ local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number}
 		--> get ai1
 		local startIdx: number = (i- 1) * n + 1
 		local endIdx: number = i * n
-		local ai1: {number} = GetSlice(aShifted, startIdx, endIdx)
+		local ai1: {number} = ViewSlice(aShifted, startIdx, endIdx)
 		
 		--> 8a. qi, ri
 		local qi: {number}, ri: {number} = DivBZ2n1n(z, bShifted)
@@ -221,7 +222,7 @@ Div.DivByInt = Utils.DivByInt
 Div.DivByReciprocal = Utils.DivByReciprocal
 
 function Div.DivLimbs(self: IntView, divisor: IntView): (IntView, IntView)
-	local selfLen: number, divLen: number = Utils.Len(self), Utils.Len(divisor)
+	local selfLen: number, divLen: number = ViewUtils.Len(self), ViewUtils.Len(divisor)
 	local diff: number = selfLen - divLen
 
 	local quotient: IntView, remainder: IntView

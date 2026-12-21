@@ -4,7 +4,7 @@
 
 local Radix = {}
 
-local Utils = require("./Utils")
+local ViewUtils = require("./Utils/ViewUtils")
 local Constants = require("../Constants")
 local Div = require("./Div")
 local Pow = require("./Pow")
@@ -12,7 +12,7 @@ local Types = require("../Types")
 
 type IntView = Types.IntView
 
-const ToView = Utils.ToView
+const ToView = ViewUtils.ToView
 
 const floor: (number) -> number = math.floor
 const log10: (number) -> number = math.log10
@@ -45,7 +45,7 @@ end
 function Radix.ToString(self: IntView): string
 	--> Algorithm 1.26: FastIntegerOutput
 	--> https://maths-people.anu.edu.au/~brent/pd/mca-cup-0.5.9.pdf
-	local len: number = Utils.Len(self)
+	local len: number = ViewUtils.Len(self)
 	if len <= FAST_TOSTRING_THRESHOLD then
 		return Radix.NaiveToString(self)
 	end
