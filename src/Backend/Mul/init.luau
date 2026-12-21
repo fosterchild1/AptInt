@@ -4,7 +4,8 @@
 
 local Mul = {}
 
-local Utils = require("./Utils")
+local Utils = require("./Utils/Utils")
+local ScratchUtils = require("./Utils/ScratchUtils")
 local Constants = require("../Constants")
 local Add = require("./Add")
 local Sub = require("./Sub")
@@ -49,30 +50,27 @@ const INV_BASE: number = Constants.INV_BASE
 Mul.MulInt = require("@self/MulInt")
 Mul.MulBasecase = require("@self/MulBasecase")
 
-local function MulKaratsuba(x: {number}, y: {number}): {number}
-	local m2: number = (max(#x, #y) + 1)//2
+local function MulKaratsuba(x: IntView, y: IntView, scratch: IntView): IntView
+	local m2: number = (max(Utils.Len(x), Utils.Len(y)) + 1)//2
 
-	local low1: {number}, low2: {number} = GetLower(x, m2), GetLower(y, m2)
-	local high1: {number}, high2: {number} = GetUpper(x, m2), GetUpper(y, m2)
+	local low1: IntView, low2: IntView = GetLower(x, m2), GetLower(y, m2)
+	local high1: IntView, high2: IntView = GetUpper(x, m2), GetUpper(y, m2)
 
-	local z0: {number} = Mul.MulLimbs(low1, low2)
-	local z1: {number} = Mul.MulLimbs(AddLimbs(low1, high1, true), AddLimbs(low2, high2, true))
-
-	ReturnAlloc(low2)
-	local z2: {number} = Mul.MulLimbs(high1, high2)
-	ReturnAlloc(high2)
+	local z0: IntView = Mul.MulLimbs(low1, low2)
+	local z1: IntView = Mul.MulLimbs(AddLimbs(low1, high1, true), AddLimbs(low2, high2, true))
+	local z2: IntView = Mul.MulLimbs(high1, high2)
 	
-	-- result = z0 + ((z1 - z2 - z0) << m2) + (z2 << 2*m2)
-	-- => (z2 << m2 + (z1 - (z2 + z0))) << m2 + z0
-	local result: {number} = LeftShift(z2, m2)	
-	SubLimbs(z1, AddLimbs(z2, z0, true), true)
+	--> result = (z2 << m2 + (z1 - z2 - z0)) << m2 + z0
+	
+	local result: IntView = LeftShift(z2, m2)	
+	
+	SubLimbs(z1, z2, true)
+	SubLimbs(z1, z0, true)
 	result = AddLimbs(result, z1, true)
 	
 	LeftShift(result, m2, true)
 	AddLimbs(result, z0, true)
 	
-	ReturnAlloc(low1); ReturnAlloc(high1)
-	ReturnAlloc(z0, m2); ReturnAlloc(z1, m2); ReturnAlloc(z2, m2)
 	return result
 end
 
@@ -176,14 +174,15 @@ function Mul.MulLimbs(self: IntView, factor: IntView): IntView
 	local selfLen: number, factorLen: number = Utils.Len(self), Utils.Len(factor)
 	
 	local scratch: IntView
-	--if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
-		scratch = Utils.GetAlloc(selfLen + factorLen)
+	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
+		scratch = Utils.GetAlloc(ScratchUtils.SizeKaratsuba(self, factor))
 		Mul.MulBasecase(self, factor, scratch)
-	--elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
-	--	MulKaratsuba(self, factor)
-	--else
-	--	MulToom3(self, factor)
-	--end
+	elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
+		scratch = Utils.GetAlloc(selfLen + factorLen) -- TODO temp
+		MulKaratsuba(self, factor, scratch)
+	else
+		MulToom3(self, factor)
+	end
 
 	Utils.StripLeadingZeros(scratch)
 	return scratch

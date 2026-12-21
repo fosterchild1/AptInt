@@ -9,7 +9,7 @@ No algorithms used. O(max(n, m)).<br/>
 
 ### Multiplication
 3 algorithms are used to multiply:
-- Basecase multiplication: diagonal-based O(n^2) multiplication.
+- Basecase multiplication: diagonal-based (comba) O(n^2) multiplication.
 - Karatsuba multiplication: For n,m > `KARATSUBA_THRESHOLD`, O(n^1.565) [Karatsuba algorithm](https://en.wikipedia.org/wiki/Karatsuba_algorithm) is used.
 - Toom Cook-3 multiplication: For n,m > `TOOM_THRESHOLD`, O(n^1.464) [Toom-3 multiplication](https://en.wikipedia.org/wiki/Toom%E2%80%93Cook_multiplication) is used.
 
