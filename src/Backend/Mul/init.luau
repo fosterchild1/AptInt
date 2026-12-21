@@ -175,7 +175,8 @@ function Mul.MulLimbs(self: IntView, factor: IntView): IntView
 	
 	local scratch: IntView
 	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
-		scratch = Utils.GetAlloc(ScratchUtils.SizeKaratsuba(self, factor))
+		scratch = Utils.GetAlloc(ScratchUtils.SizeMulKaratsuba(self, factor))
+		
 		Mul.MulBasecase(self, factor, scratch)
 	elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
 		scratch = Utils.GetAlloc(selfLen + factorLen) -- TODO temp

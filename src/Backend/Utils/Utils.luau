@@ -106,8 +106,8 @@ function Utils.StripLeadingZeros(self: IntView): ()
 end
 
 --> get lower n limbs
-function Utils.GetLower(limbs: {number}, n: number): {number}
-	return tmove(limbs, 1, n, 1, Utils.GetAlloc(n))
+function Utils.GetLower(result: IntView, limbs: IntView, n: number): IntView
+	return tmove(limbs, limbs.viewStart, n, result.viewStart, result)
 end
 
 --> get upper n limbs
