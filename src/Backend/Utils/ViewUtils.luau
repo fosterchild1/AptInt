@@ -9,16 +9,38 @@ local Types = require("../../Types")
 type IntView = Types.IntView
 
 const min: (number, number) -> number = math.min
+const max: (number, number) -> number = math.max
 
 const tclone: ({number}) -> {number} = table.clone
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
 
-const DEFAULT_VIEW: IntView = {limbs = {}, viewStart = 1, viewEnd = 1}
+const EMPTY_TBL: {number} = {}
+const DEFAULT_VIEW: IntView = {limbs = EMPTY_TBL, viewStart = 1, viewEnd = 1}
 
-const views: {IntView} = table.create(5_000_000, DEFAULT_VIEW)
-local viewsIdx: number = 1
-for i = 1, 5_000_000 do
-	views[i] = table.clone(DEFAULT_VIEW)
+const views: {IntView} = {}
+local viewsIdx: number = 0
+local reservedViews: number = 0
+
+local function NewView(): IntView
+	viewsIdx += 1
+	return views[viewsIdx]
+end
+
+function ViewUtils.ReserveViews(amount: number)
+	--> create up to amount
+	viewsIdx = 0
+	for i: number = reservedViews, amount do
+		views[i] = table.clone(DEFAULT_VIEW)
+	end
+	
+	--> delete all old ones, to save on memory
+	for i: number = 1, amount do
+		local view: IntView = views[i]
+		if view.limbs == EMPTY_TBL then break end
+		view.limbs = EMPTY_TBL
+	end
+	
+	reservedViews = max(reservedViews, amount)
 end
 
 function ViewUtils.Len(view: IntView): number
@@ -26,9 +48,7 @@ function ViewUtils.Len(view: IntView): number
 end
 
 function ViewUtils.Clone(view: IntView): IntView
-	local clone: IntView = views[viewsIdx]
-	viewsIdx += 1
-	
+	local clone: IntView = NewView()
 	clone.limbs = tclone(clone.limbs)
 	clone.viewStart = clone.viewStart
 	clone.viewEnd = clone.viewEnd
@@ -41,11 +61,11 @@ function ViewUtils.Limbs(view: IntView): {number}
 end
 
 function ViewUtils.ToView(limbs: {number}): IntView
-	return {
-		limbs = limbs,
-		viewStart = 1,
-		viewEnd = #limbs,
-	}
+	local view: IntView = NewView() or {} :: IntView
+	view.limbs = limbs
+	view.viewStart = 1
+	view.viewEnd = #limbs
+	return view
 end
 
 --> get limbs from startIdx to endIdx
@@ -53,9 +73,7 @@ function ViewUtils.ViewSlice(self: IntView, startIdx: number, endIdx: number): I
 	local start: number = self.viewStart
 	local clampedEnd: number = min(self.viewEnd, start + endIdx)
 	
-	local slice: IntView = views[viewsIdx]
-	viewsIdx += 1
-	
+	local slice: IntView = NewView()
 	slice.limbs = self.limbs
 	slice.viewStart = start + startIdx
 	slice.viewEnd = clampedEnd

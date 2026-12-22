@@ -179,6 +179,7 @@ function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
 	if #factorLimbs == 1 then
 		resultView = Mul.MulInt(ToView(self), factorLimbs[1])
 	else
+		ViewUtils.ReserveViews(500_000) -- TODO: actually calculate this
 		resultView = Mul.MulLimbs(ToView(self), ToView(factor))
 	end
 

@@ -67,39 +67,37 @@ local function MulKaratsuba(a: IntView, b: IntView,
 	
 	local p1rp: IntView = ViewSlice(tp, 2*m2+2, 4*m2+3)
 	local p1tp: IntView = ViewUpper(tp, 4*m2+4)
-	--print(p0Slice, p2Slice, a0a1Slice, b0b1Slice, p1rp, p1tp)
+
 	--> do not need any allocations, they will recurse down eventually into mulbasecase
 	local p0: IntView = Mul.MulInto(a0, b0, p0Slice, p1tp)
 	local p2: IntView = Mul.MulInto(a1, b1, p2Slice, p1tp)
 	
 	--> p1 = (a0+a1)(b0+b1)
 	AddLimbs(a0, a1, a0a1Slice); AddLimbs(b0, b1, b0b1Slice)
-	
 	local p1: IntView = Mul.MulInto(a0a1Slice, b0b1Slice, p1rp, p1tp)
 	
 	--> result is now [ p2 ][ p0 ] = p2 << m2*2 + p0
 	--> result needs to be = (p2 << m2 + (p1 - p2 - p0)) << m2 + p0
 	local rpAddend: IntView = ViewSlice(rp, m2, 4*m2-1)
-	--print(p1, p2, p0)
+
 	SubLimbs(p1, p2, p1)
 	SubLimbs(p1, p0, p1)
-	
 	AddLimbs(rpAddend, p1, rpAddend)
 end
 
-local function MulToom3(x: {number}, y: {number}): {number}
-	local largest: number = max(#x, #y)
+local function MulToom3(x: IntView, y: IntView): IntView
+	local largest: number = max(ViewUtils.Len(x), ViewUtils.Len(y))
 
 	local k: number = largest//3
 	local khalf: number = k//2
 	local r: number = largest*2//3
 
 	--> get slices
-	local x0: {number}, x1: {number} = GetLower(x, k), GetSlice(x, k+1, 2*k)
-	local x2: {number} = GetSlice(x, 2*k+1, 2*k+r)
+	local x0: IntView, x1: IntView = ViewLower(x, k), ViewSlice(x, k+1, 2*k)
+	local x2: IntView = ViewSlice(x, 2*k+1, 2*k+r)
 
-	local y0: {number}, y1: {number} = GetLower(y, k), GetSlice(y, k+1, 2*k)
-	local y2: {number} = GetSlice(y, 2*k+1, 2*k+r)
+	local y0: IntView, y1: IntView = ViewLower(y, k), ViewSlice(y, k+1, 2*k)
+	local y2: IntView = ViewSlice(y, 2*k+1, 2*k+r)
 	
 	local da1: {number} = AddLimbs(x2, x0)
 	local db1: {number} = AddLimbs(y2, y0)
@@ -115,9 +113,8 @@ local function MulToom3(x: {number}, y: {number}): {number}
 	da1 = AddLimbs(da1, x1, true)
 	db1 = AddLimbs(db1, y1, true)
 
-	ReturnAlloc(x1); ReturnAlloc(y1)
-	ReturnAlloc(vm1lhs); ReturnAlloc(vm1rhs)
 	local v0: {number} = Mul.MulLimbs(x0, y0)
+	local vinf: {number} = Mul.MulLimbs(x2, y2)
 	local v1: {number} = Mul.MulLimbs(da1, db1)
 	
 	da1 = AddLimbs(da1, x2, true)
@@ -125,10 +122,6 @@ local function MulToom3(x: {number}, y: {number}): {number}
 
 	local v2: {number} = SubLimbs(AddLimbs(da1, da1, true), x0, true)
 	v2 = Mul.MulLimbs(v2, SubLimbs(AddLimbs(db1, db1, true), y0, true))
-	
-	ReturnAlloc(da1); ReturnAlloc(db1)
-	ReturnAlloc(x0); ReturnAlloc(y0)
-	local vinf: {number} = Mul.MulLimbs(x2, y2)
 	
 	--> all divisions here are single-limb, so they are linear.
 	v2 = (vm1neg and AddLimbs(v2, vm1, true) or SubLimbs(v2, vm1, true))
@@ -138,7 +131,6 @@ local function MulToom3(x: {number}, y: {number}): {number}
 	
 	v1 = SubLimbs(v1, v0, true)
 	
-	ReturnAlloc(vm1)
 	local vinf2: {number} = AddLimbs(vinf, vinf)
 	
 	Utils.DivByReciprocal(SubLimbs(v2, v1, true), 2, true)
@@ -158,13 +150,7 @@ local function MulToom3(x: {number}, y: {number}): {number}
 	
 	LeftShift(result, k, true)
 	result = AddLimbs(result, v0, true)
-	
-	--> inside toomcook3, all mullimbs are placed right after eachother
-	--> these will be reused by getslice and adds/subs in next toomcook3 call
-	ReturnAlloc(x2); ReturnAlloc(y2)
-	ReturnAlloc(vinf2, khalf)
-	ReturnAlloc(v0, khalf); ReturnAlloc(v1, khalf); ReturnAlloc(v2, khalf); ReturnAlloc(tm1, khalf)
-	--> dont return vinf, as its the result
+
 	return result
 end
 
@@ -197,7 +183,7 @@ function Mul.MulLimbs(self: IntView, factor: IntView): IntView
 	else--[[if selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then]]
 		rpLen, tpLen = ScratchUtils.SizeMulKaratsuba(self, factor)
 		rp, tp = Utils.GetAlloc(rpLen), Utils.GetAlloc(tpLen)
-
+		
 		MulKaratsuba(self, factor, rp, tp)
 	--[[else
 		MulToom3(self, factor)]]
