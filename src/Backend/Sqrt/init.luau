@@ -6,6 +6,7 @@ local Sqrt = {}
 
 local Utils = require("./Utils/Utils")
 local ViewUtils = require("./Utils/ViewUtils")
+local ScratchUtils = require("./Utils/ScratchUtils")
 local Constants = require("../Constants")
 local Add = require("./Add")
 local Sub = require("./Sub")
@@ -104,17 +105,29 @@ local function KaratsubaSqrt(n: {number}): ({number}, {number})
 	return s, r 
 end
 
-function Sqrt.ISqrtLimbs(limbs: IntView): IntView
-	local len: number = ViewUtils.Len(limbs)
-
-	if len >= SQRT_KARATSUBA_THRESHOLD then
-		local s: IntView, _: IntView = KaratsubaSqrt(limbs)
+function Sqrt.ISqrtLimbs(n: IntView): IntView
+	local len: number = ViewUtils.Len(n)
+	
+	local rp: IntView, tp: IntView
+	local rpSize: number, tpSize: number
+	
+	--[[if len >= SQRT_KARATSUBA_THRESHOLD then
+		local s: IntView, _: IntView = KaratsubaSqrt(n)
 		return s
 	elseif len >= SQRT_NEWTON_THRESHOLD then
-		return Sqrt.NewtonHeronSqrt(limbs)
-	end
+		rpSize, tpSize = ScratchUtils.SizeBinarySearchSqrt(n)
+		rp, tp = Utils.GetAlloc(rpSize), Utils.GetAlloc(tpSize)
+		
+		return Sqrt.NewtonHeronSqrt(n, rp, tp)
+	else]]
+		rpSize, tpSize = ScratchUtils.SizeBinarySearchSqrt(n)
+		rp, tp = Utils.GetAlloc(rpSize), Utils.GetAlloc(tpSize)
+		
+		Sqrt.BinarySearchSqrt(n, rp, tp)
+	--end
 
-	return Sqrt.BinarySearchSqrt(limbs)
+	if tp then Utils.ReturnAlloc(tp) end
+	return rp
 end
 
 return table.freeze(Sqrt)

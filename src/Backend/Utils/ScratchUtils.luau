@@ -2,6 +2,8 @@
 --!native
 --!strict
 
+-- TODO: document this
+
 local ScratchUtils = {}
 
 local ViewUtils = require("./ViewUtils")
@@ -41,11 +43,11 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 		rp [ m2 m2 ] [ m2 m2 ]
 		       [         ]
 		   ^P0 ^P1   ^P2
-		total space: 4*m2   
+		total space: 2n
 		
 		tp [ m2 + 1 ] [ m2 + 1 ] [ m2 m2 + 2 ] [ rec ]
 		   ^A1+A0     ^B1 + B0   ^ P1		   ^ P1 karatsuba values
-		total space: 4*m2 + 4 + rec(a1 + a0, b1 + b0)
+		total space: 2n + 4 + rec(a1 + a0, b1 + b0)
 	]]
 	
 	local m2: number = (max(ViewUtils.Len(x), ViewUtils.Len(y)) + 1)//2
@@ -68,6 +70,22 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 	end
 	
 	return rp, tp 
+end
+
+function ScratchUtils.SizeBinarySearchSqrt(n: IntView): (number, number)
+	--[[
+		rp [ half + 1 ]
+		total space: n/2
+		
+		tp [ half + 1 ] [ half + 1 ] [ half half + 2 ]
+		   ^low         ^high        ^mid
+		
+		total space: 2n+1
+	]]
+	
+	local len: number = ViewUtils.Len(n)
+	
+	return (len+1)//2, 2*len+4
 end
 
 return ScratchUtils

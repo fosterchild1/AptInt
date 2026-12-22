@@ -147,25 +147,27 @@ function Utils.DivByInt(self: IntView, div: number, inPlace: boolean?): (IntView
 	return quotient, {limbs = {carry}, viewStart = 1, viewEnd = 1}
 end
 
-
-function Utils.DivByReciprocal(self: IntView, div: number, inPlace: boolean?): IntView
-	local quotient: IntView = (inPlace and self or Utils.GetAlloc(Utils.Len(self)))
-	local quotStart: number = quotient.viewStart
-	local selfLimbs: {number}, quotLimbs: {number} = quotient.limbs, self.limbs
+-- Divides using <code> * 1/div</code> other than <code>//div</code>.
+-- Due to floating point precision, this should only be used when the divisor is a power of 2
+function Utils.DivByReciprocal(self: IntView, div: number, result: IntView): IntView
+	local selfLimbs: {number}, quotLimbs: {number} = self.limbs, result.limbs
+	local selfStart: number, quotStart: number = self.viewStart - 1, result.viewStart - 1
+	
+	local len: number = ViewUtils.Len(self)
 	
 	local invDiv: number = 1/div
 	local carry: number = 0
-	
-	for i: number = self.viewEnd, self.viewStart, -1 do
-		local x: number = selfLimbs[i] + carry * BASE
+	for i: number = len, 1, -1 do
+		local x: number = selfLimbs[selfStart + i] + carry * BASE
 		local qDigit: number = floor(x * invDiv)
 
 		carry = x - qDigit * div
 		quotLimbs[quotStart + i] = qDigit
 	end
 
-	Utils.StripLeadingZeros(quotient)
-	return quotient
+	result.viewEnd = quotStart + len
+	Utils.StripLeadingZeros(result)
+	return result
 end
 
 return Utils

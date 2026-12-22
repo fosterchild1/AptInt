@@ -69,6 +69,13 @@ function ViewUtils.ToView(limbs: {number}): IntView
 	return view
 end
 
+-- Replaces a with b in-place
+function ViewUtils.Replace(a: IntView, b: IntView)
+	a.limbs = tclone(b.limbs) -- TODO: Think of a better way to fix this horribleness
+	a.viewStart = b.viewStart
+	a.viewEnd = b.viewEnd
+end
+
 --> get limbs from startIdx to endIdx
 function ViewUtils.ViewSlice(self: IntView, startIdx: number, endIdx: number): IntView
 	local start: number = self.viewStart

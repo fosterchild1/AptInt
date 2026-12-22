@@ -17,34 +17,39 @@ const AddLimbs = Add.AddLimbs
 
 const tcreate: (number, number) -> {number} = table.create
 
-return function(n: IntView) : IntView
+return function(n: IntView, rp: IntView, tp: IntView)
 	--> get low and high, range of high to low is BASE
 	--> at most log2 BASE checks
-
 	local half: number = (ViewUtils.Len(n) + 1)//2
-	local low: {number} = tcreate(half, 0) -- initial guess
-	low[#low] = 1
-
-	local high: {number} = tcreate(half+1, 0)
-	high[#high] = 1
 	
-	local lowView: IntView, highView: IntView = ToView(low), ToView(high)
-
-	while Cmp.LowerOrEqual(lowView, highView) do
-		local mid: IntView = AddLimbs(lowView, highView)
-		Div.DivByReciprocal(mid, 2, true)
-
-		local sq: IntView = Mul.MulLimbs(mid, mid)
-		local comparison: number = Cmp.Compare(sq, n)
+	local low: IntView = ViewUtils.ViewLower(tp, half)
+	local high: IntView = ViewUtils.ViewSlice(tp, half + 1, 2*half + 1)
+	local sqSlice: IntView = ViewUtils.ViewUpper(tp, 2*half+2)
+	
+	--> zero out the getalloc data, then set low = 10...0 and high = 10...0
+	local lowLimbs: {number}, highLimbs: {number} = low.limbs, high.limbs
+	for i: number = low.viewStart, low.viewEnd do lowLimbs[i] = 0 end
+	for i: number = high.viewStart, high.viewEnd do highLimbs[i] = 0 end
+	low.limbs[low.viewEnd] = 1
+	high.limbs[high.viewEnd] = 1
+	
+	while Cmp.LowerOrEqual(low, high) do
+		AddLimbs(low, high, rp)
+		Div.DivByReciprocal(rp, 2, rp)
+		
+		-- mul always go to basecase, tp doesnt matter
+		Mul.MulInto(rp, rp, sqSlice, sqSlice)
+		
+		local comparison: number = Cmp.Compare(sqSlice, n)
 		if comparison == 0 then -- sq == n
-			return mid
+			return
 		elseif comparison == -1 then -- sq < n
-			lowView = Add.AddInt(mid, 1, true)
+			Add.AddInt(rp, 1, low)
 			continue
 		end
 
-		highView = Sub.SubInt(mid, 1, true)
+		Sub.SubInt(rp, 1, high)
 	end
-
-	return highView
+	
+	ViewUtils.Replace(rp, high)
 end

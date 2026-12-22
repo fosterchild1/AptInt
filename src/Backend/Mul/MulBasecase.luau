@@ -27,7 +27,9 @@ return function(self: IntView, factor: IntView, result: IntView)
 		result.limbs
 	
 	local len: number = selfLen + factorLen
-
+	
+	result.viewEnd = result.viewStart + len - 1
+	
 	factorLen -= 1
 	local carry: number = 0
 	for i: number = 1, len do
@@ -47,4 +49,5 @@ return function(self: IntView, factor: IntView, result: IntView)
 		carry = 0
 		resultLimbs[resultStart + i] = p
 	end
+	
 end
