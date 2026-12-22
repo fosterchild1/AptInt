@@ -49,7 +49,7 @@ function Radix.ToString(self: IntView): string
 	if len <= FAST_TOSTRING_THRESHOLD then
 		return Radix.NaiveToString(self)
 	end
-
+	
 	--> get digits in base 10, same as .__tostring
 	local limbs: {number} = self.limbs
 	

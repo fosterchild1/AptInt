@@ -5,6 +5,7 @@
 local Sqrt = {}
 
 local Utils = require("./Utils/Utils")
+local ViewUtils = require("./Utils/ViewUtils")
 local Constants = require("../Constants")
 local Add = require("./Add")
 local Sub = require("./Sub")
@@ -104,7 +105,7 @@ local function KaratsubaSqrt(n: {number}): ({number}, {number})
 end
 
 function Sqrt.ISqrtLimbs(limbs: IntView): IntView
-	local len: number = Utils.Len(limbs)
+	local len: number = ViewUtils.Len(limbs)
 
 	if len >= SQRT_KARATSUBA_THRESHOLD then
 		local s: IntView, _: IntView = KaratsubaSqrt(limbs)

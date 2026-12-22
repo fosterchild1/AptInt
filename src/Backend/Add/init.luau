@@ -29,6 +29,7 @@ function Add.AddLimbs(self: IntView, term: IntView, result: IntView): IntView
 		self, term = term, self
 		selfLen, termLen = termLen, selfLen
 	end
+	
 	result.viewEnd = result.viewStart + selfLen - 1
 
 	local selfLimbs: {number}, termLimbs: {number} = self.limbs, term.limbs
@@ -77,7 +78,9 @@ function Add.AddLimbs(self: IntView, term: IntView, result: IntView): IntView
 	--> carry the carry
 	if carry > 0 then 
 		resultLimbs[resultStart + selfLen + 1] = carry
+		result.viewEnd += 1
 	end
+	
 	return result
 end
 

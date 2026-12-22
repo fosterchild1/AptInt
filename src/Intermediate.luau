@@ -113,7 +113,7 @@ function Intermediate.Add(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 	
 	local maxLen: number = max(#self.limbs, #term.limbs)
 	local resultView: IntView = (inPlace and selfView or Utils.GetAlloc(maxLen))
-	Add.AddLimbs(ToView(self), ToView(term), resultView)
+	Add.AddLimbs(selfView, ToView(term), resultView)
 	
 	--> convert to aptint
 	local result: AptInt = (inPlace and self or FromView(resultView))
@@ -156,7 +156,7 @@ function Intermediate.Sub(self: AptInt, term: AptInt, inPlace: boolean?): AptInt
 	--> perform subtraction
 	local selfView: IntView = ToView(self)
 	local resultView: IntView = (inPlace and selfView or Utils.GetAlloc(#self.limbs))
-	Sub.SubLimbs(ToView(self), ToView(term), resultView)
+	Sub.SubLimbs(selfView, ToView(term), resultView)
 	
 	--> convert to aptint
 	local result: AptInt = (inPlace and self or FromView(resultView))
@@ -185,6 +185,8 @@ function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
 
 	local result: AptInt = FromView(resultView)
 	result.signum = selfSign * factorSign
+	
+	ViewUtils.CleanupViews()
 	return result
 end
 
@@ -196,7 +198,6 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	--> CASES
 	local selfView: IntView, divisorView: IntView = ToView(self), ToView(divisor)
 	if divSign == 0 or selfSign == 0 then -- division by 0
-		print("yo")
 		return FromLimbs({}), FromLimbs({})
 	end
 
@@ -242,8 +243,6 @@ end
 
 -- Returns a new AptInt equal to <code>sqrt(n)</code>.
 function Intermediate.sqrt(self: AptInt): AptInt
-	--> we compute the isqrt via Newton-Heron iteration for small numbers
-	--> for big numbers, we use karatsuba square root algorithm
 	if self.signum ~= 1 then
 		return FromLimbs({})
 	end

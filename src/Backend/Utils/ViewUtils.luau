@@ -23,7 +23,7 @@ local reservedViews: number = 0
 
 local function NewView(): IntView
 	viewsIdx += 1
-	return views[viewsIdx]
+	return views[viewsIdx] or table.clone(DEFAULT_VIEW)
 end
 
 function ViewUtils.ReserveViews(amount: number)
@@ -32,15 +32,16 @@ function ViewUtils.ReserveViews(amount: number)
 	for i: number = reservedViews, amount do
 		views[i] = table.clone(DEFAULT_VIEW)
 	end
-	
-	--> delete all old ones, to save on memory
-	for i: number = 1, amount do
-		local view: IntView = views[i]
-		if view.limbs == EMPTY_TBL then break end
-		view.limbs = EMPTY_TBL
-	end
-	
+
 	reservedViews = max(reservedViews, amount)
+end
+
+function ViewUtils.CleanupViews()
+	--> delete all old ones, to save on memory
+	for i: number, v: IntView in views do
+		if v.limbs == EMPTY_TBL then break end
+		v.limbs = EMPTY_TBL
+	end
 end
 
 function ViewUtils.Len(view: IntView): number
@@ -49,9 +50,9 @@ end
 
 function ViewUtils.Clone(view: IntView): IntView
 	local clone: IntView = NewView()
-	clone.limbs = tclone(clone.limbs)
-	clone.viewStart = clone.viewStart
-	clone.viewEnd = clone.viewEnd
+	clone.limbs = tclone(view.limbs)
+	clone.viewStart = view.viewStart
+	clone.viewEnd = view.viewEnd
 	return clone
 end
 
@@ -61,7 +62,7 @@ function ViewUtils.Limbs(view: IntView): {number}
 end
 
 function ViewUtils.ToView(limbs: {number}): IntView
-	local view: IntView = NewView() or {} :: IntView
+	local view: IntView = NewView()
 	view.limbs = limbs
 	view.viewStart = 1
 	view.viewEnd = #limbs
