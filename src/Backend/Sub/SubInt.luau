@@ -39,5 +39,4 @@ return function(self: IntView, minuend: number, result: IntView)
 
 	result.viewEnd = resultStart + len - 1
 	Utils.StripLeadingZeros(result)
-	return result
 end

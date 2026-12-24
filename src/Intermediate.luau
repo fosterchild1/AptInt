@@ -19,6 +19,12 @@ type AptInt = Types.AptInt
 type IntView = Types.IntView
 
 const max: (number, number) -> number = math.max
+const log: (number, number) -> number = math.log
+const floor: (number) -> number = math.floor
+const sign: (number) -> number = math.sign
+const abs: (number) -> number = math.abs
+
+const bband: (number, number) -> number = bit32.band
 
 const tclone: ({number}) -> {number} = table.clone
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
@@ -239,6 +245,46 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	local quotient: AptInt = FromView(quotView)
 	quotient.signum = sameSign and 1 or -1
 	return quotient, remainder
+end
+
+-- Returns a new AptInt equal to <code>a % b</code>.
+function Intermediate.Mod(self: AptInt, div: AptInt): AptInt
+	local divLimbs: {number}, selfLimbs: {number} = div.limbs, self.limbs
+	local divLen: number = #divLimbs
+
+	local selfSign: number, divSign: number = self.signum, div.signum
+
+	--> CASES
+	if divSign == 0 or selfSign == 0 then
+		return FromLimbs({})
+	end
+
+	local divFirst: number = divLimbs[1]
+	if divLen == 1 and divFirst == 1 then
+		return FromLimbs({})
+	elseif #selfLimbs == 1 and divLen == 1 then
+		local selfFirst: number = selfLimbs[1] * selfSign
+		local mod: number = selfFirst % (divFirst * divSign)
+
+		local resultMod: AptInt = FromLimbs({abs(mod)})
+		resultMod.signum = sign(mod)
+		return resultMod
+	end
+
+	--> 2^k mod fast paths
+	if divLen == 1 and selfSign == 1 and divSign == 1 then
+		local exp: number = log(divFirst, 2)
+		if floor(exp) == exp then
+			local mod: number = bband(selfLimbs[1], divFirst-1)
+			
+			local resultMod: AptInt = FromLimbs({abs(mod)})
+			resultMod.signum = sign(mod)
+			return resultMod
+		end
+	end
+
+	local _: AptInt, r: AptInt = Intermediate.Div(self, div)
+	return r
 end
 
 -- Returns a new AptInt equal to <code>sqrt(n)</code>.

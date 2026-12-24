@@ -42,6 +42,4 @@ return function(self: IntView, addend: number, result: IntView)
 		result.viewEnd += 1
 		resultLimbs[result.viewEnd] = carry
 	end
-	
-	return result
 end

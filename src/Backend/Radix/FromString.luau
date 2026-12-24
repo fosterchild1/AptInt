@@ -70,7 +70,8 @@ return function(str: string): (IntView, number)
 
 		for i: number = 1, k - 1, 2 do
 			local bli1: IntView = Mul.MulLimbs(l[i + 1], b)
-			new[lIdx] = Add.AddLimbs(l[i], bli1, l[i]) -- [l_x + bl_x+1, ... ,l_k-2 + bl_k-1]
+			Add.AddLimbs(l[i], bli1, l[i]) -- [l_x + bl_x+1, ... ,l_k-2 + bl_k-1]
+			new[lIdx] = l[i]
 			lIdx += 1
 		end
 

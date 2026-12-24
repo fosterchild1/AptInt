@@ -17,7 +17,7 @@ const BASE: number = Constants.BASE
 
 Sub.SubInt = require("@self/SubInt")
 
-function Sub.SubLimbs(self: IntView, term: IntView, result: IntView): IntView
+function Sub.SubLimbs(self: IntView, term: IntView, result: IntView)
 	local selfLen: number, termLen: number = ViewUtils.Len(self), ViewUtils.Len(term)
 	
 	local selfLimbs: {number}, termLimbs: {number}, resultLimbs: {number} = 
@@ -47,7 +47,6 @@ function Sub.SubLimbs(self: IntView, term: IntView, result: IntView): IntView
 	
 	result.viewEnd = resultStart + selfLen - 1
 	Utils.StripLeadingZeros(result)
-	return result
 end
 
 return table.freeze(Sub)

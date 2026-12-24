@@ -58,7 +58,7 @@ function Radix.ToString(self: IntView): string
 	k//=2
 	
 	local Bk: IntView = PowBase(k)
-	local Q: IntView, R: IntView = Div.di(self, Bk)
+	local Q: IntView, R: IntView = Div.DivLimbs(self, Bk)
 
 	local r: string = Radix.ToString(R)
 

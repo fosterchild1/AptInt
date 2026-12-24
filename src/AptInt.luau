@@ -173,38 +173,7 @@ AptInt.AddRaw = Intermediate.Add
 AptInt.SubtractRaw = Intermediate.Sub
 AptInt.MultiplyRaw = Intermediate.Mul
 AptInt.DivideRaw = Intermediate.Div
-
--- Returns a new AptInt equal to <code>a % b</code>.
-function AptInt:ModRaw(div: AptInt): AptInt
-	local divLimbs: {number}, selfLimbs: {number} = div.limbs, self.limbs
-	local divLen: number = #divLimbs
-
-	local selfSign: number, divSign: number = self.signum, div.signum
-
-	--> CASES
-	if divSign == 0 or selfSign == 0 then
-		return FromLimbs({})
-	end
-
-	local divFirst: number = divLimbs[1]
-	if divLen == 1 and divFirst == 1 then
-		return FromLimbs({})
-	elseif #selfLimbs == 1 and divLen == 1 then
-		local selfFirst: number = selfLimbs[1] * selfSign
-		return AptInt.new(selfFirst % (divFirst * divSign))
-	end
-	
-	--> 2^k mod fast paths
-	if divLen == 1 and selfSign == 1 and divSign == 1 then
-		local exp: number = log(divFirst, 2)
-		if floor(exp) == exp then
-			return AptInt.new(bband(selfLimbs[1], divFirst-1))
-		end
-	end
-	
-	local _: AptInt, r: AptInt = self:DivideRaw(div)
-	return r
-end
+AptInt.ModRaw = Intermediate.Mod
 
 -- Returns a new AptInt equal to <code>a ^ b</code>.
 function AptInt:PowRaw(pow: AptInt): AptInt

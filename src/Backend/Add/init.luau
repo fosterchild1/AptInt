@@ -18,7 +18,7 @@ const BASE: number = Constants.BASE
 
 Add.AddInt = require("@self/AddInt")
 
-function Add.AddLimbs(self: IntView, term: IntView, result: IntView): IntView
+function Add.AddLimbs(self: IntView, term: IntView, result: IntView)
 	local selfLen: number, termLen: number = ViewUtils.Len(self), ViewUtils.Len(term)
 
 	--> choose the longer number to be self, so loop optimizations can be done
@@ -80,8 +80,6 @@ function Add.AddLimbs(self: IntView, term: IntView, result: IntView): IntView
 		resultLimbs[resultStart + selfLen + 1] = carry
 		result.viewEnd += 1
 	end
-	
-	return result
 end
 
 return table.freeze(Add)
