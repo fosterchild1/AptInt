@@ -54,7 +54,10 @@ Mul.MulBasecase = require("@self/MulBasecase")
 local function MulKaratsuba(a: IntView, b: IntView, 
 							rp: IntView, tp: IntView)
 	
-	local m2: number = (max(ViewUtils.Len(a), ViewUtils.Len(b)) + 1)//2
+	local lenA: number, lenB: number = ViewUtils.Len(a), ViewUtils.Len(b)
+	rp.viewEnd = rp.viewStart + lenA + lenB - 1
+	
+	local m2: number = (max(lenA, lenB) + 1)//2
 	
 	local a0: IntView, b0: IntView = ViewLower(a, m2), ViewLower(b, m2)
 	local a1: IntView, b1: IntView = ViewUpper(a, m2), ViewUpper(b, m2)

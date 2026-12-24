@@ -18,7 +18,7 @@ const BASE: number = Constants.BASE
 Sub.SubInt = require("@self/SubInt")
 
 function Sub.SubLimbs(self: IntView, term: IntView, result: IntView): IntView
-	local selfLen: number = ViewUtils.Len(self)
+	local selfLen: number, termLen: number = ViewUtils.Len(self), ViewUtils.Len(term)
 	
 	local selfLimbs: {number}, termLimbs: {number}, resultLimbs: {number} = 
 		self.limbs, 
@@ -33,8 +33,7 @@ function Sub.SubLimbs(self: IntView, term: IntView, result: IntView): IntView
 
 	local borrow: number = 0
 	for i: number = 0, selfLen-1 do
-		--print(selfStart + i, termStart + i)
-		local diff: number = borrow + selfLimbs[selfStart + i] - (termLimbs[termStart + i] or 0)
+		local diff: number = borrow + selfLimbs[selfStart + i] - (i < termLen and termLimbs[termStart + i] or 0)
 
 		if diff < 0 then
 			resultLimbs[resultStart + i] = diff + BASE
@@ -45,7 +44,8 @@ function Sub.SubLimbs(self: IntView, term: IntView, result: IntView): IntView
 		resultLimbs[resultStart + i] = diff
 		borrow = 0
 	end
-
+	
+	result.viewEnd = resultStart + selfLen - 1
 	Utils.StripLeadingZeros(result)
 	return result
 end
