@@ -15,27 +15,31 @@ const AddLimbs = Add.AddLimbs
 
 const tcreate: (number, number) -> {number} = table.create
 
-return function(n: IntView): IntView
-	local prev2: IntView = ToView{1}
-
-	-- local prev1 = AP_ONE:LeftShift((#n.limbs-1)//2) -- initial guess
-	local prev1: {number} = tcreate(ViewUtils.Len(n)//2, 0)-- ^^
-	prev1[#prev1] = 1
+return function(n: IntView, rp: IntView, tp: IntView)
+	-- https://en.wikipedia.org/wiki/Integer_square_root#Algorithm_using_Newton's_method
 	
-	local prevView: IntView = ViewUtils.ToView(prev1)
+	local half: number = (ViewUtils.Len(n) + 1)//2
+
+	local prev1: IntView = ViewUtils.ViewLower(tp, half + 1)
+	local x1: IntView = ViewUtils.ViewSlice(tp, half + 1, 2*half + 1)
+	local q: IntView = ViewUtils.ViewUpper(tp, 2*half + 2)
+
+	--> zero out getalloc, and set prev1 = BASE^half
+	for i: number = prev1.viewStart, prev1.viewEnd do prev1.limbs[i] = 0 end
+	prev1.limbs[prev1.viewEnd] = 1
 
 	while true do
-		local q: IntView, _: IntView = Div.DivLimbs(n, prevView)
-		local x1: IntView = Div.DivByReciprocal(AddLimbs(prevView, q), 2, true)
-
-		if Cmp.Equals(x1, prevView) then
-			return x1
+		Div.DivInto(n, prev1, q)
+		AddLimbs(prev1, q, x1)
+		Div.DivByReciprocal(x1, 2, x1)
+		
+		if Cmp.LowerOrEqual(prev1, x1) then
+			return ViewUtils.Replace(rp, prev1)
 		end
+		
+		--> a second comparison is not needed, starting above the sqrt every time
+		--> makes it useless
 
-		if Cmp.Equals(x1, prev2) then
-			return (Cmp.LowerThan(x1, prevView) and x1 or prevView) -- min(x1, prev1)
-		end
-
-		prev2, prevView = prevView, x1
+		prev1, x1 = x1, prev1  --> swap, so they never alias
 	end
 end

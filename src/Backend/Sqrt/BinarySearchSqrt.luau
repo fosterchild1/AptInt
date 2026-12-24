@@ -30,8 +30,8 @@ return function(n: IntView, rp: IntView, tp: IntView)
 	local lowLimbs: {number}, highLimbs: {number} = low.limbs, high.limbs
 	for i: number = low.viewStart, low.viewEnd do lowLimbs[i] = 0 end
 	for i: number = high.viewStart, high.viewEnd do highLimbs[i] = 0 end
-	low.limbs[low.viewEnd] = 1
-	high.limbs[high.viewEnd] = 1
+	lowLimbs[low.viewEnd] = 1
+	highLimbs[high.viewEnd] = 1
 	
 	while Cmp.LowerOrEqual(low, high) do
 		AddLimbs(low, high, rp)

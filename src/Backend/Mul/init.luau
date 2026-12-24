@@ -55,7 +55,7 @@ local function MulKaratsuba(a: IntView, b: IntView,
 							rp: IntView, tp: IntView)
 	
 	local m2: number = (max(ViewUtils.Len(a), ViewUtils.Len(b)) + 1)//2
-
+	
 	local a0: IntView, b0: IntView = ViewLower(a, m2), ViewLower(b, m2)
 	local a1: IntView, b1: IntView = ViewUpper(a, m2), ViewUpper(b, m2)
 	
@@ -68,7 +68,6 @@ local function MulKaratsuba(a: IntView, b: IntView,
 	local p1rp: IntView = ViewSlice(tp, 2*m2+2, 4*m2+3)
 	local p1tp: IntView = ViewUpper(tp, 4*m2+4)
 
-	--> do not need any allocations, they will recurse down eventually into mulbasecase
 	local p0: IntView = Mul.MulInto(a0, b0, p0Slice, p1tp)
 	local p2: IntView = Mul.MulInto(a1, b1, p2Slice, p1tp)
 	

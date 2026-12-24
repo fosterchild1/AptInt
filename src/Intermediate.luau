@@ -233,7 +233,7 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	remainder = CorrectRemainder(self, divisor, remainder)
 	if not sameSign and ViewUtils.Len(remView) > 0 then
 		--> floor semantics: mixed-sign non-exact division needs one extra step
-		Add.AddInt(quotView, 1, true)
+		Add.AddInt(quotView, 1, quotView)
 	end
 	
 	local quotient: AptInt = FromView(quotView)

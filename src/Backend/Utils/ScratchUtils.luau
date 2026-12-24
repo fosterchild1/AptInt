@@ -50,9 +50,10 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 		total space: 2n + 4 + rec(a1 + a0, b1 + b0)
 	]]
 	
-	local m2: number = (max(ViewUtils.Len(x), ViewUtils.Len(y)) + 1)//2
+	local lenX: number, lenY: number = ViewUtils.Len(x), ViewUtils.Len(y)
+	local m2: number = (max(lenX, lenY) + 1)//2
 	
-	local rp: number = 4*m2
+	local rp: number = lenX + lenY
 	local tp: number = 4*m2 + 4
 	
 	local a0Len: number, b0Len: number = SizeLower(x, m2), SizeLower(y, m2)
@@ -75,7 +76,7 @@ end
 function ScratchUtils.SizeBinarySearchSqrt(n: IntView): (number, number)
 	--[[
 		rp [ half + 1 ]
-		total space: n/2
+		total space: n/2 + 1
 		
 		tp [ half + 1 ] [ half + 1 ] [ half half + 2 ]
 		   ^low         ^high        ^mid
@@ -85,7 +86,23 @@ function ScratchUtils.SizeBinarySearchSqrt(n: IntView): (number, number)
 	
 	local len: number = ViewUtils.Len(n)
 	
-	return (len+1)//2, 2*len+4
+	return (len+1)//2 + 1, 2*len+4
+end
+
+function ScratchUtils.SizeNewtonHeronSqrt(n: IntView): (number, number)
+	--[[
+		rp [ half + 1 ]
+		total space: n/2 + 1
+	
+		tp [ half + 1 ] [ half + 1 ] [ half + 1 ]
+	   	   ^prev1       ^x1           ^q
+		total space: 3(n/2) + 3
+	]]
+	
+	local len: number = ViewUtils.Len(n)
+	local half:number = (len+1)//2
+	
+	return half + 1, 3*half+3
 end
 
 return ScratchUtils

@@ -221,6 +221,21 @@ end
 Div.DivByInt = Utils.DivByInt
 Div.DivByReciprocal = Utils.DivByReciprocal
 
+function Div.DivInto(self: IntView, divisor: IntView, result: IntView): (IntView, IntView)
+	local selfLen: number, divLen: number = ViewUtils.Len(self), ViewUtils.Len(divisor)
+	local diff: number = selfLen - divLen
+
+	local quotient: IntView, remainder: IntView
+	--if selfLen > BURNIKEL_THRESHOLD and divLen > BURNIKEL_THRESHOLD and diff > MIN_BURNIKEL_OFFSET then
+	--	quotient, remainder = DivBurnikelZiegler(self, divisor)
+	--else
+		quotient, remainder = Div.DivKnuths(self, divisor, result)
+	--end
+
+	Utils.StripLeadingZeros(quotient)
+	return quotient, remainder
+end
+
 function Div.DivLimbs(self: IntView, divisor: IntView): (IntView, IntView)
 	local selfLen: number, divLen: number = ViewUtils.Len(self), ViewUtils.Len(divisor)
 	local diff: number = selfLen - divLen
@@ -229,7 +244,8 @@ function Div.DivLimbs(self: IntView, divisor: IntView): (IntView, IntView)
 	--if selfLen > BURNIKEL_THRESHOLD and divLen > BURNIKEL_THRESHOLD and diff > MIN_BURNIKEL_OFFSET then
 	--	quotient, remainder = DivBurnikelZiegler(self, divisor)
 	--else
-		quotient, remainder = Div.DivKnuths(self, divisor)
+		local result = Utils.GetAlloc(selfLen - divLen + 1)
+		quotient, remainder = Div.DivKnuths(self, divisor, result)
 	--end
 
 	Utils.StripLeadingZeros(quotient)

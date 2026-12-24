@@ -67,7 +67,6 @@ local function GetLimbsAlloc(size: number): {number}
 		local extTbl: {number} = pool[numTbls]
 		pool[numTbls] = nil
 
-		if #extTbl == size then return extTbl end -- no change needed
 		tclear(extTbl)
 		return tmove(ZEROS, 1, size, 1, extTbl)
 	end

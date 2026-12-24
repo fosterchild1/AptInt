@@ -114,17 +114,17 @@ function Sqrt.ISqrtLimbs(n: IntView): IntView
 	--[[if len >= SQRT_KARATSUBA_THRESHOLD then
 		local s: IntView, _: IntView = KaratsubaSqrt(n)
 		return s
-	elseif len >= SQRT_NEWTON_THRESHOLD then
-		rpSize, tpSize = ScratchUtils.SizeBinarySearchSqrt(n)
+	else]]if len >= SQRT_NEWTON_THRESHOLD then
+		rpSize, tpSize = ScratchUtils.SizeNewtonHeronSqrt(n)
 		rp, tp = Utils.GetAlloc(rpSize), Utils.GetAlloc(tpSize)
 		
-		return Sqrt.NewtonHeronSqrt(n, rp, tp)
-	else]]
+		Sqrt.NewtonHeronSqrt(n, rp, tp)
+	else
 		rpSize, tpSize = ScratchUtils.SizeBinarySearchSqrt(n)
 		rp, tp = Utils.GetAlloc(rpSize), Utils.GetAlloc(tpSize)
 		
 		Sqrt.BinarySearchSqrt(n, rp, tp)
-	--end
+	end
 
 	if tp then Utils.ReturnAlloc(tp) end
 	return rp

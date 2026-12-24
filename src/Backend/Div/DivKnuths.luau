@@ -15,7 +15,7 @@ const floor: (number) -> number = math.floor
 const BASE: number = Constants.BASE
 const INV_BASE: number = Constants.INV_BASE
 
-return function(U: IntView, V: IntView): (IntView, IntView)
+return function(U: IntView, V: IntView, result: IntView): (IntView, IntView)
 	--> Getalloc returns views with starts at 1 and ends at #limbs
 	--> this means no offset calculations need to be done
 	--> MulInt also uses getalloc inside
@@ -38,8 +38,10 @@ return function(U: IntView, V: IntView): (IntView, IntView)
 	local Vnn: number = Vnlimbs[Vn.viewEnd]
 	local penultimateVn: number = Vnlimbs[Vn.viewEnd - 1]
 
-	local quotient: IntView = Utils.GetAlloc(m + 1)
+	local quotient: IntView = result
 	local quotLimbs: {number} = quotient.limbs
+	local quotStart: number = quotient.viewStart
+	quotient.viewEnd = quotStart + m
 
 	--> pad Un up to its max potential length (index baseOffset + m + n + 1)
 	--> avoids (un[nPlusJ] or 0). no table.move cause it's slower
@@ -68,7 +70,7 @@ return function(U: IntView, V: IntView): (IntView, IntView)
 		end
 
 		if qhat == 0 then
-			quotLimbs[j + 1] = 0
+			quotLimbs[quotStart + j] = 0
 			continue
 		end
 
@@ -87,11 +89,11 @@ return function(U: IntView, V: IntView): (IntView, IntView)
 
 		--> d6. add back
 		if lastSub >= 0 then
-			quotLimbs[j + 1] = qhat
+			quotLimbs[quotStart + j] = qhat
 			continue
 		end
 
-		quotLimbs[j + 1] = qhat - 1
+		quotLimbs[quotStart + j] = qhat - 1
 
 		local carry: number = 0
 		for i: number = 1, n do

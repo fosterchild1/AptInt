@@ -71,9 +71,8 @@ end
 
 -- Replaces a with b in-place
 function ViewUtils.Replace(a: IntView, b: IntView)
-	a.limbs = tclone(b.limbs) -- TODO: Think of a better way to fix this horribleness
-	a.viewStart = b.viewStart
-	a.viewEnd = b.viewEnd
+	tmove(b.limbs, b.viewStart, b.viewEnd, a.viewStart, a.limbs)
+	a.viewEnd = a.viewStart + ViewUtils.Len(b) - 1
 end
 
 --> get limbs from startIdx to endIdx
@@ -83,7 +82,7 @@ function ViewUtils.ViewSlice(self: IntView, startIdx: number, endIdx: number): I
 	
 	local slice: IntView = NewView()
 	slice.limbs = self.limbs
-	slice.viewStart = start + startIdx
+	slice.viewStart = min(start + startIdx, clampedEnd + 1)
 	slice.viewEnd = clampedEnd
 	return slice
 end
