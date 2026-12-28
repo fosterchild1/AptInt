@@ -4,7 +4,7 @@
 
 -- ===============================================================
 --[[ 
--- AptInt.luau // fosterchild 2027
+-- AptInt // fosterchild
 -- Documentation and source can be found at: https://github.com/fosterchild1/AptInt/
 --]]
 -- ===============================================================
@@ -53,12 +53,9 @@ const tclone: ({number}) -> {number} = table.clone
 -- =================
 
 const BASE: number = Constants.BASE
-const BASE_MASK: number = Constants.BASE_MASK
 
 const RADIX_LEN_CONST: number = Constants.RADIX_LEN_CONST
 const MAX_TONUMBER_LEN: number = Constants.MAX_TONUMBER_LEN
-
-local AP_NEG_ONE: AptInt
 
 --> CONSTRUCTOR
 local typeConstructors: {[string]: (any) -> ({number}, number)} = {
@@ -142,9 +139,6 @@ function AptInt.new(num: ValidConstructor): AptInt
 	}, AptInt :: AptInt) :: AptInt
 end
 
---> this is ugly
-AP_NEG_ONE = AptInt.new(-1)
-
 -- Returns a copy of the AptInt.
 function AptInt:clone(): AptInt
 	return setmetatable({
@@ -174,55 +168,13 @@ AptInt.SubtractRaw = Intermediate.Sub
 AptInt.MultiplyRaw = Intermediate.Mul
 AptInt.DivideRaw = Intermediate.Div
 AptInt.ModRaw = Intermediate.Mod
-
--- Returns a new AptInt equal to <code>a ^ b</code>.
-function AptInt:PowRaw(pow: AptInt): AptInt
-	local selfSign: number, powSign: number = self.signum, pow.signum
-	local selfLimbs: {number}, powLimbs: {number} = self.limbs, pow.limbs
-	
-	local powLen: number = #powLimbs
-	local oddPow: boolean = powLen > 0 and powLimbs[1] % 2 == 1
-	
-	--> CASES
-	if powSign ~= 1 then
-		return FromLimbs({1})
-	elseif selfSign == 0 then
-		return FromLimbs({})
-	end
-
-	if powLen == 1 and powLimbs[1] == 1 then
-		return self:clone()
-	elseif #selfLimbs == 1 and selfLimbs[1] == 1 then
-		local unit: AptInt = FromLimbs({1})
-		if selfSign == -1 and oddPow then
-			unit.signum = -1
-		end
-
-		return unit
-	end
-
-	local resultLimbs: {number}
-	if powLen == 1 then -- single-limb exponentiation
-		resultLimbs =  Pow.PowInt(selfLimbs, powLimbs[1])
-	else
-		resultLimbs = Pow.PowLimbs(selfLimbs, tclone(powLimbs))
-	end
-
-	local result: AptInt = FromLimbs(resultLimbs)
-	if selfSign == -1 and oddPow then
-		result.signum = -1
-	end
-
-	return result
-end
-
+AptInt.PowRaw = Intermediate.Pow
 AptInt.sqrt = Intermediate.sqrt
 
 -- ==============
 --> QoL FUNCTIONS
 -- ==============
 
--- Returns a new string representation of an AptInt
 AptInt.ToString = Intermediate.ToString
 
 -- Returns a double equal to <code>tonumber(x)</code>
@@ -313,7 +265,10 @@ end
 -- ============
 
 AptInt.__tostring = AptInt.ToString
-AptInt.__unm = AptInt.Negate
+
+AptInt.__unm = function(a: AptInt): AptInt
+	return a:Negate()
+end
 
 AptInt.__add = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): AptInt
 	local term1: AptInt = ArgumentToAptInt(a, "add")

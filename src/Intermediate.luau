@@ -10,6 +10,7 @@ local Add = require("./Backend/Add")
 local Sub = require("./Backend/Sub")
 local Mul = require("./Backend/Mul")
 local Div = require("./Backend/Div")
+local Pow = require("./Backend/Pow")
 local Sqrt = require("./Backend/Sqrt")
 local Radix = require("./Backend/Radix")
 local Cmp = require("./Backend/Cmp")
@@ -288,6 +289,46 @@ function Intermediate.Mod(self: AptInt, div: AptInt): AptInt
 	return r
 end
 
+-- Returns a new AptInt equal to <code>a ^ b</code>.
+function Intermediate.Pow(self: AptInt, pow: AptInt): AptInt
+	local selfSign: number, powSign: number = self.signum, pow.signum
+	local selfLimbs: {number}, powLimbs: {number} = self.limbs, pow.limbs
+
+	local powLen: number = #powLimbs
+	local oddPow: boolean = powLen > 0 and powLimbs[1] % 2 == 1
+
+	--> CASES
+	if powSign ~= 1 then
+		return FromLimbs({1})
+	elseif selfSign == 0 then
+		return FromLimbs({})
+	end
+
+	if powLen == 1 and powLimbs[1] == 1 then
+		return self:clone()
+	elseif #selfLimbs == 1 and selfLimbs[1] == 1 then
+		local unit: AptInt = FromLimbs({1})
+		if selfSign == -1 and oddPow then
+			unit.signum = -1
+		end
+
+		return unit
+	end
+	
+	local resultView: IntView
+	if powLen == 1 then -- single-limb exponentiation
+		resultView = Pow.PowInt(ToView(self), powLimbs[1])
+	else
+		resultView = Pow.PowLimbs(ToView(self), ToView(pow))
+	end
+
+	local result: AptInt = FromView(resultView)
+	if selfSign == -1 and oddPow then -- (-x)^k sign handling
+		result.signum = -1
+	end
+	return result
+end
+
 -- Returns a new AptInt equal to <code>sqrt(n)</code>.
 function Intermediate.sqrt(self: AptInt): AptInt
 	if self.signum ~= 1 then
@@ -343,7 +384,7 @@ function Intermediate.LowerOrEqual(self: AptInt, num: AptInt): boolean
 	return Cmp.LowerOrEqual(ToView(self), ToView(num))
 end
 
--- Returns a new string representation of an AptInt
+-- Returns the string representation of <code>self</self>
 function Intermediate.ToString(self: AptInt): string
 	if self.signum == 0 then
 		return "0"

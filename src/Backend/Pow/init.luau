@@ -15,7 +15,10 @@ Pow.PowInt = require("@self/PowInt")
 
 function Pow.PowLimbs(self: IntView, exp: IntView): IntView
 	--> exponentiation by squaring
-	local result: IntView = {limbs = {1}, viewStart = 1, viewEnd = 1}
+	--> https://en.wikipedia.org/wiki/Exponentiation_by_squaring
+	
+	local result: IntView = ViewUtils.ToView({1})
+	exp = ViewUtils.Clone(exp)
 	
 	while ViewUtils.Len(exp) > 0 do
 		if exp.limbs[exp.viewStart] % 2 == 1 then
