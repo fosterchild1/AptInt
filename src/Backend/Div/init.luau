@@ -5,6 +5,7 @@
 local Div = {}
 
 local Utils = require("./Utils/Utils")
+local ScratchUtils = require("./Utils/ScratchUtils")
 local ViewUtils = require("./Utils/ViewUtils")
 local Constants = require("../Constants")
 local Mul = require("./Mul")
@@ -221,7 +222,7 @@ end
 Div.DivByInt = Utils.DivByInt
 Div.DivByReciprocal = Utils.DivByReciprocal
 
-function Div.DivInto(self: IntView, divisor: IntView, result: IntView): (IntView, IntView)
+function Div.DivInto(self: IntView, divisor: IntView, rp: IntView, tp: IntView): (IntView, IntView)
 	local selfLen: number, divLen: number = ViewUtils.Len(self), ViewUtils.Len(divisor)
 	local diff: number = selfLen - divLen
 
@@ -229,7 +230,7 @@ function Div.DivInto(self: IntView, divisor: IntView, result: IntView): (IntView
 	--if selfLen > BURNIKEL_THRESHOLD and divLen > BURNIKEL_THRESHOLD and diff > MIN_BURNIKEL_OFFSET then
 	--	quotient, remainder = DivBurnikelZiegler(self, divisor)
 	--else
-		quotient, remainder = Div.DivKnuths(self, divisor, result)
+		quotient, remainder = Div.DivKnuths(self, divisor, rp, tp)
 	--end
 
 	Utils.StripLeadingZeros(quotient)
@@ -240,16 +241,21 @@ function Div.DivLimbs(self: IntView, divisor: IntView): (IntView, IntView)
 	local selfLen: number, divLen: number = ViewUtils.Len(self), ViewUtils.Len(divisor)
 	local diff: number = selfLen - divLen
 
-	local quotient: IntView, remainder: IntView
+	local rp: IntView, remainder: IntView, tp: IntView
+	local rpSize: number, tpSize: number
+	
 	--if selfLen > BURNIKEL_THRESHOLD and divLen > BURNIKEL_THRESHOLD and diff > MIN_BURNIKEL_OFFSET then
 	--	quotient, remainder = DivBurnikelZiegler(self, divisor)
 	--else
-		local result = Utils.GetAlloc(selfLen - divLen + 1)
-		quotient, remainder = Div.DivKnuths(self, divisor, result)
+		rpSize, tpSize = ScratchUtils.SizeDivKnuths(self, divisor)
+		rp, tp = Utils.GetAlloc(rpSize), Utils.GetAlloc(tpSize)
+	
+		rp, remainder = Div.DivKnuths(self, divisor, rp, tp)
 	--end
-
-	Utils.StripLeadingZeros(quotient)
-	return quotient, remainder
+	
+	Utils.ReturnAlloc(tp)
+	Utils.StripLeadingZeros(rp)
+	return rp, remainder
 end
 
 return table.freeze(Div)

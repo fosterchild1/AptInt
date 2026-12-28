@@ -15,25 +15,23 @@ const tinsert: ({number}, number) -> () = table.insert
 const BASE: number = Constants.BASE
 const INV_BASE: number = Constants.INV_BASE
 
-return function(self: IntView, num: number): IntView
+return function(self: IntView, num: number, result: IntView)
 	local selfLen: number = ViewUtils.Len(self)
-	local result: IntView = Utils.GetAlloc(selfLen)
-	
+
 	local selfLimbs: {number}, resultLimbs: {number} = self.limbs, result.limbs
-	local selfStart: number = self.viewStart - 1 -- -1 because loop starts at 1
+	local selfStart: number, resultStart: number = self.viewStart, result.viewStart
 	
 	local carry: number = 0
-	for i: number = 1, selfLen do
+	for i: number = 0, selfLen-1 do
 		local product: number = selfLimbs[selfStart + i] * num + carry
 
 		carry = floor(product * INV_BASE)
-		resultLimbs[i] = product % BASE
+		resultLimbs[resultStart + i] = product % BASE
 	end
-
+	
+	result.viewEnd = resultStart + selfLen - 1
 	if carry > 0 then
-		resultLimbs[selfLen + 1] = carry
+		resultLimbs[resultStart + selfLen] = carry
 		result.viewEnd += 1
 	end
-
-	return result
 end

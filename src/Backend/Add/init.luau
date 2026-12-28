@@ -72,7 +72,7 @@ function Add.AddLimbs(self: IntView, term: IntView, result: IntView)
 			local endIdx: number = resultStart + i + 1
 			tmove(selfLimbs, startIdx, selfStart + selfLen, endIdx, resultLimbs)
 		end
-		return result
+		return
 	end
 
 	--> carry the carry

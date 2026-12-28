@@ -15,10 +15,10 @@ const floor: (number) -> number = math.floor
 const BASE: number = Constants.BASE
 const INV_BASE: number = Constants.INV_BASE
 
-return function(U: IntView, V: IntView, result: IntView): (IntView, IntView)
-	--> Getalloc returns views with starts at 1 and ends at #limbs
-	--> this means no offset calculations need to be done
-	--> MulInt also uses getalloc inside
+-- TODO: this is the worst code in this entire library
+
+return function(U: IntView, V: IntView, 
+				rp: IntView, tp: IntView): (IntView, IntView)
 	
 	--> d0. defs
 	local n: number = ViewUtils.Len(V)
@@ -29,42 +29,47 @@ return function(U: IntView, V: IntView, result: IntView): (IntView, IntView)
 	--> d1. normalize (get Vn and Un)
 	local vOffset: number = V.viewStart - 1
 	local D: number = BASE // (Vlimbs[V.viewEnd] + 1)
-
-	local Un: IntView = Mul.MulInt(U, D)
-	local Vn: IntView = Mul.MulInt(V, D)
+	
+	local Un: IntView = ViewUtils.ViewLower(tp, m + n + 1)
+	local Vn: IntView = ViewUtils.ViewUpper(tp, m + n + 1)
+	Mul.MulInt(U, D, Un)
+	Mul.MulInt(V, D, Vn)
 
 	local Unlimbs: {number}, Vnlimbs: {number} = Un.limbs, Vn.limbs
 
 	local Vnn: number = Vnlimbs[Vn.viewEnd]
-	local penultimateVn: number = Vnlimbs[Vn.viewEnd - 1]
-
-	local quotient: IntView = result
-	local quotLimbs: {number} = quotient.limbs
-	local quotStart: number = quotient.viewStart
-	quotient.viewEnd = quotStart + m
+	local penVn: number = Vnlimbs[Vn.viewEnd - 1]
+	
+	local quotLimbs: {number} = rp.limbs
+	local quotStart: number, Ustart: number, Vstart: number = 
+		rp.viewStart,
+		Un.viewStart,
+		Vn.viewStart
+	
+	rp.viewEnd = quotStart + m
 
 	--> pad Un up to its max potential length (index baseOffset + m + n + 1)
 	--> avoids (un[nPlusJ] or 0). no table.move cause it's slower
-	for i: number = Un.viewEnd + 1, m + n + 1 do
+	--[[for i: number = Un.viewEnd + 1, m + n + 1 do
 		Unlimbs[i] = 0
-	end
+	end]]
 
 	--> d2. init j
-	local qhat: number, rhat: number = 0, 0
 	for j: number = m, 0, -1 do
 		--> d3. calculate qhat and rhat
-		local nPlusJ: number = n + j + 1
-		local top: number = Unlimbs[nPlusJ] * BASE + Unlimbs[nPlusJ - 1]
-		qhat = top // Vnn
-		rhat = top % Vnn
+		local idx: number = Ustart + n + j
+		local top: number = Unlimbs[idx] * BASE + Unlimbs[idx - 1]
+		
+		local qhat: number = top // Vnn
+		local rhat: number = top % Vnn
 		
 		--> first correction
-		if qhat * penultimateVn > rhat * BASE + Unlimbs[nPlusJ - 2] then
+		if qhat * penVn > rhat * BASE + Unlimbs[idx - 2] then
 			qhat -= 1
 			rhat += Vnn
 
 			--> second correction
-			if rhat < BASE and qhat * penultimateVn > rhat * BASE + Unlimbs[nPlusJ - 2] then
+			if rhat < BASE and qhat * penVn > rhat * BASE + Unlimbs[idx - 2] then
 				qhat -= 1
 			end
 		end
@@ -76,16 +81,16 @@ return function(U: IntView, V: IntView, result: IntView): (IntView, IntView)
 
 		--> d4. multiply & subtract
 		local k: number = 0
-		for i: number = 1, n do
-			local qv: number
-			local exact: number = Unlimbs[i + j] - qhat * Vnlimbs[i] + k
-			k = exact // BASE
+		for i: number = 0, n - 1 do
+			local UIdx: number = Ustart + i + j
+			local exact: number = Unlimbs[UIdx] - qhat * Vnlimbs[Vstart + i] + k
+			k = floor(exact  * INV_BASE)
 
-			Unlimbs[i + j] = exact - k * BASE
+			Unlimbs[UIdx] = exact - k * BASE
 		end
 		
-		local lastSub: number = Unlimbs[nPlusJ] + k
-		Unlimbs[nPlusJ] = lastSub
+		local lastSub: number = Unlimbs[idx] + k
+		Unlimbs[idx] = lastSub
 
 		--> d6. add back
 		if lastSub >= 0 then
@@ -96,33 +101,34 @@ return function(U: IntView, V: IntView, result: IntView): (IntView, IntView)
 		quotLimbs[quotStart + j] = qhat - 1
 
 		local carry: number = 0
-		for i: number = 1, n do
-			local sum: number = Unlimbs[i + j] + Vnlimbs[i] + carry
+		for i: number = 0, n - 1 do
+			local UIdx: number = Ustart + i + j
+			local sum: number = Unlimbs[UIdx] + Vnlimbs[Vstart + i] + carry
 
 			if sum >= BASE then
 				carry = 1
-				Unlimbs[i + j] = sum - BASE
+				Unlimbs[UIdx] = sum - BASE
 				continue
 			end
 
 			carry = 0
-			Unlimbs[i + j] = sum
+			Unlimbs[UIdx] = sum
 		end
 
-		Unlimbs[nPlusJ] = (Unlimbs[nPlusJ] + carry) % BASE
+		Unlimbs[idx] = (Unlimbs[idx] + carry) % BASE
 	end
 
 	--> d8. unnormalize remainder
-	Un.viewEnd = n
+	Un.viewEnd = Ustart + n - 1
 
 	local carry: number = 0
-	for i: number = n, 1, -1 do
-		local x: number = carry * BASE + Unlimbs[i]
+	for i: number = n-1, 0, -1 do
+		local x: number = carry * BASE + Unlimbs[Ustart + i]
 
 		carry = x % D
-		Unlimbs[i] = x // D
+		Unlimbs[Ustart + i] = x // D
 	end
 
 	Utils.StripLeadingZeros(Un)
-	return quotient, Un
+	return rp, Un
 end

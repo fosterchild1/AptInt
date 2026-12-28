@@ -12,6 +12,8 @@ local Types = require("../../Types")
 
 type IntView = Types.IntView
 
+const Len = ViewUtils.Len
+
 const max: (number, number) -> number = math.max
 
 const KARATSUBA_THRESHOLD: number = Constants.KARATSUBA_THRESHOLD
@@ -25,17 +27,13 @@ local function SetDummy(dummy: IntView, vStart: number, vEnd: number): ()
 end
 
 local function SizeLower(x: IntView, n: number): number
-	return math.min(ViewUtils.Len(x), n)
+	return math.min(Len(x), n)
 end
 
 local function SizeUpper(x: IntView, n: number): number
-	local len: number = ViewUtils.Len(x)
+	local len: number = Len(x)
 	if len < n then return 0 end
 	return len - n
-end
-
-function ScratchUtils.SizeMul(x: IntView, y: IntView): number
-	return ViewUtils.Len(x) + ViewUtils.Len(y)
 end
 
 function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
@@ -50,7 +48,7 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 		total space: 2n + 4 + rec(a1 + a0, b1 + b0)
 	]]
 	
-	local lenX: number, lenY: number = ViewUtils.Len(x), ViewUtils.Len(y)
+	local lenX: number, lenY: number = Len(x), Len(y)
 	local m2: number = (max(lenX, lenY) + 1)//2
 	
 	local rp: number = lenX + lenY
@@ -73,6 +71,26 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 	return rp, tp 
 end
 
+function ScratchUtils.SizeDivKnuths(U: IntView, V: IntView): (number, number)
+	--[[
+		rp [ m + 1 ]
+		total space: U - V + 1
+		
+		tp [ U + 1 ] [ V + 1 ]
+		   ^ Un      ^ Vn
+		
+		total space: U + V + 2
+	]]
+	
+	local lenU: number, lenV: number = Len(U), Len(V)
+	local m: number = lenU - lenV + 1
+	
+	local rp: number = m + 1
+	local tp: number = lenU + lenV + 2
+	
+	return rp, tp
+end
+
 function ScratchUtils.SizeBinarySearchSqrt(n: IntView): (number, number)
 	--[[
 		rp [ half + 1 ]
@@ -84,7 +102,7 @@ function ScratchUtils.SizeBinarySearchSqrt(n: IntView): (number, number)
 		total space: 2n+1
 	]]
 	
-	local len: number = ViewUtils.Len(n)
+	local len: number = Len(n)
 	
 	return (len+1)//2 + 1, 2*len+4
 end
@@ -94,15 +112,16 @@ function ScratchUtils.SizeNewtonHeronSqrt(n: IntView): (number, number)
 		rp [ half + 1 ]
 		total space: n/2 + 1
 	
-		tp [ half + 1 ] [ half + 1 ] [ half + 1 ]
-	   	   ^prev1       ^x1           ^q
-		total space: 3(n/2) + 3
+		tp [ half + 1 ] [ half + 1 ] [ half + 1 ] [ 2*half + 1 ]
+	   	   ^prev1       ^x1           ^q          ^ knuths division tp
+	   	                                           
+		total space: 5(n/2) + 4
 	]]
 	
-	local len: number = ViewUtils.Len(n)
+	local len: number = Len(n)
 	local half:number = (len+1)//2
 	
-	return half + 1, 3*half+3
+	return half + 1,5 *half+4
 end
 
 return ScratchUtils

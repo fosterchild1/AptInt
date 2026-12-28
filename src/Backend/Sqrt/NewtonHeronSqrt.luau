@@ -22,14 +22,16 @@ return function(n: IntView, rp: IntView, tp: IntView)
 
 	local prev1: IntView = ViewUtils.ViewLower(tp, half + 1)
 	local x1: IntView = ViewUtils.ViewSlice(tp, half + 1, 2*half + 1)
-	local q: IntView = ViewUtils.ViewUpper(tp, 2*half + 2)
+	
+	local q: IntView = ViewUtils.ViewSlice(tp, 2*half + 2, 3*half + 2)
+	local divTP: IntView = ViewUtils.ViewUpper(tp, 3*half + 3)
 
 	--> zero out getalloc, and set prev1 = BASE^half
 	for i: number = prev1.viewStart, prev1.viewEnd do prev1.limbs[i] = 0 end
 	prev1.limbs[prev1.viewEnd] = 1
 
 	while true do
-		Div.DivInto(n, prev1, q)
+		Div.DivInto(n, prev1, q, divTP)
 		AddLimbs(prev1, q, x1)
 		Div.DivByReciprocal(x1, 2, x1)
 		

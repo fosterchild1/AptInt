@@ -53,6 +53,7 @@ Mul.MulBasecase = require("@self/MulBasecase")
 
 local function MulKaratsuba(a: IntView, b: IntView, 
 							rp: IntView, tp: IntView)
+	--> https://en.wikipedia.org/wiki/Karatsuba_algorithm
 	
 	local lenA: number, lenB: number = ViewUtils.Len(a), ViewUtils.Len(b)
 	rp.viewEnd = rp.viewStart + lenA + lenB - 1
@@ -88,6 +89,8 @@ local function MulKaratsuba(a: IntView, b: IntView,
 end
 
 local function MulToom3(x: IntView, y: IntView): IntView
+	--> https://en.wikipedia.org/wiki/Toom%E2%80%93Cook_multiplication
+	
 	local largest: number = max(ViewUtils.Len(x), ViewUtils.Len(y))
 
 	local k: number = largest//3
@@ -95,10 +98,10 @@ local function MulToom3(x: IntView, y: IntView): IntView
 	local r: number = largest*2//3
 
 	--> get slices
-	local x0: IntView, x1: IntView = ViewLower(x, k), ViewSlice(x, k+1, 2*k)
+	local x0: IntView, x1: IntView = ViewLower(x, k), ViewSlice(x, k, 2*k)
 	local x2: IntView = ViewSlice(x, 2*k+1, 2*k+r)
 
-	local y0: IntView, y1: IntView = ViewLower(y, k), ViewSlice(y, k+1, 2*k)
+	local y0: IntView, y1: IntView = ViewLower(y, k), ViewSlice(y, k, 2*k)
 	local y2: IntView = ViewSlice(y, 2*k+1, 2*k+r)
 	
 	local da1: {number} = AddLimbs(x2, x0)
@@ -128,7 +131,7 @@ local function MulToom3(x: IntView, y: IntView): IntView
 	--> all divisions here are single-limb, so they are linear.
 	v2 = (vm1neg and AddLimbs(v2, vm1, true) or SubLimbs(v2, vm1, true))
 	local tm1: {number} = vm1neg and AddLimbs(v1, vm1) or SubLimbs(v1, vm1)
-	Utils.DivByReciprocal(v2, 3, true)
+	Utils.DivByInt(v2, 3, true)
 	Utils.DivByReciprocal(tm1, 2, true)
 	
 	v1 = SubLimbs(v1, v0, true)

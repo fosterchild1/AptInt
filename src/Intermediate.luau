@@ -180,10 +180,11 @@ function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
 
 	local factorLimbs: {number} = factor.limbs
 
-	--> single limb multiplication
+	local selfView: IntView = ToView(self)
 	local resultView: IntView
-	if #factorLimbs == 1 then
-		resultView = Mul.MulInt(ToView(self), factorLimbs[1])
+	if #factorLimbs == 1 then -- single limb multiplication
+		resultView = Utils.GetAlloc(ViewUtils.Len(selfView))
+		Mul.MulInt(ToView(self), factorLimbs[1], resultView)
 	else
 		ViewUtils.ReserveViews(500_000) -- TODO: actually calculate this
 		resultView = Mul.MulLimbs(ToView(self), ToView(factor))
@@ -358,6 +359,7 @@ function Intermediate.FromString(str: string): ({number}, number)
 end
 
 function Intermediate.GiveMetatable(metatable: Types.AptIntMetatable)
+	--> This is really ugly
 	APTINT_MTBL = metatable
 end
 

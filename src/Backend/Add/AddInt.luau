@@ -20,8 +20,6 @@ return function(self: IntView, addend: number, result: IntView)
 	local len: number = ViewUtils.Len(self)
 	local selfEnd: number = self.viewEnd
 
-	result.viewEnd = resultStart + len - 1
-
 	local carry: number = addend
 	for i: number = 0, len - 1 do
 		local sum: number = selfLimbs[selfStart + i] + carry
@@ -35,9 +33,10 @@ return function(self: IntView, addend: number, result: IntView)
 		--> no more carry: copy the remaining limbs
 		resultLimbs[resultStart + i] = sum
 		tmove(selfLimbs, selfStart + i + 1, selfEnd, resultStart + i + 1, resultLimbs)
-		return result
+		return
 	end
 
+	result.viewEnd = resultStart + len - 1
 	if carry > 0 then
 		result.viewEnd += 1
 		resultLimbs[result.viewEnd] = carry

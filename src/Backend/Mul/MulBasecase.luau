@@ -8,10 +8,12 @@ local Types = require("../../Types")
 
 type IntView = Types.IntView
 
+const floor: (number) -> number = math.floor
 const max: (number, number) -> number = math.max
 const min: (number, number) -> number = math.min
 
 const BASE: number = Constants.BASE
+const INV_BASE: number = Constants.INV_BASE
 
 -- Normal O(n^2) algorithm
 return function(self: IntView, factor: IntView, result: IntView)
@@ -28,7 +30,6 @@ return function(self: IntView, factor: IntView, result: IntView)
 	
 	local len: number = selfLen + factorLen
 	
-	result.viewEnd = result.viewStart + len - 1
 	
 	factorLen -= 1
 	local carry: number = 0
@@ -41,7 +42,7 @@ return function(self: IntView, factor: IntView, result: IntView)
 		end
 
 		if p >= BASE then
-			carry = p // BASE
+			carry = floor(p * INV_BASE)
 			resultLimbs[resultStart + i] = p % BASE
 			continue
 		end
@@ -50,4 +51,5 @@ return function(self: IntView, factor: IntView, result: IntView)
 		resultLimbs[resultStart + i] = p
 	end
 	
+	result.viewEnd = result.viewStart + len - 1
 end

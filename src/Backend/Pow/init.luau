@@ -23,7 +23,7 @@ function Pow.PowLimbs(self: IntView, exp: IntView): IntView
 		end
 
 		self = Mul.MulLimbs(self, self)
-		Div.DivByReciprocal(exp, 2, true)
+		Div.DivByReciprocal(exp, 2, exp)
 	end
 	
 	return result
