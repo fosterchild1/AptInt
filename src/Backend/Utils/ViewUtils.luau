@@ -69,7 +69,7 @@ function ViewUtils.ToView(limbs: {number}): IntView
 	return view
 end
 
--- Replaces a with b in-place
+-- Replaces a with b
 function ViewUtils.Replace(a: IntView, b: IntView)
 	tmove(b.limbs, b.viewStart, b.viewEnd, a.viewStart, a.limbs)
 	a.viewEnd = a.viewStart + ViewUtils.Len(b) - 1

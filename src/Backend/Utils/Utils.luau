@@ -122,9 +122,9 @@ function Utils.LeftShift(limbs: {number}, amount: number, inPlace: boolean?): {n
 	return tmove(limbs, 1, limbLen, amount + 1, allocTbl)
 end
 
-function Utils.DivByInt(self: IntView, div: number, inPlace: boolean?): (IntView, IntView)
+function Utils.DivByInt(self: IntView, div: number, result: IntView): (IntView, IntView)
 	local selfLen: number = ViewUtils.Len(self)
-	local quotient: IntView = (inPlace and self or Utils.GetAlloc(selfLen))
+	local quotient: IntView = result
 	
 	local selfLimbs: {number}, quotLimbs: {number} = self.limbs, quotient.limbs
 	local selfStart: number, quotStart: number = self.viewStart, quotient.viewStart

@@ -36,7 +36,7 @@ local function SizeUpper(x: IntView, n: number): number
 	return len - n
 end
 
-function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
+function ScratchUtils.SizeMulKaratsuba(a: IntView, b: IntView): (number, number)
 	--[[
 		rp [ m2 m2 ] [ m2 m2 ]
 		       [         ]
@@ -48,14 +48,14 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 		total space: 2n + 4 + rec(a1 + a0, b1 + b0)
 	]]
 	
-	local lenX: number, lenY: number = Len(x), Len(y)
+	local lenX: number, lenY: number = Len(a), Len(b)
 	local m2: number = (max(lenX, lenY) + 1)//2
 	
 	local rp: number = lenX + lenY
 	local tp: number = 4*m2 + 4
 	
-	local a0Len: number, b0Len: number = SizeLower(x, m2), SizeLower(y, m2)
-	local a1Len: number, b1Len: number = SizeUpper(x, m2), SizeUpper(y, m2)
+	local a0Len: number, b0Len: number = SizeLower(a, m2), SizeLower(b, m2)
+	local a1Len: number, b1Len: number = SizeUpper(a, m2), SizeUpper(b, m2)
 	
 	--> check if rec needs to be allocated too
 	local sumA = max(a0Len, a1Len) + 1
@@ -68,6 +68,44 @@ function ScratchUtils.SizeMulKaratsuba(x: IntView, y: IntView): (number, number)
 		return rp, tp + recTp
 	end
 	
+	return rp, tp 
+end
+
+
+function ScratchUtils.SizeMulToom3(m: IntView, n: IntView): (number, number)
+	--[[
+		rp [ k k ] [ k k ] [ k k ]
+		   ^v0     ^v2     ^vinf
+		      [       ][      ]
+		      ^v1     ^v3
+		total space: 6k
+		
+		tp [ k + 1 ] [ k + 1 ] [ ]
+		   ^bp0      ^bq0
+		total space: 2n + 4 + rec(a1 + a0, b1 + b0)
+	]]
+
+	local lenM: number, lenN: number = Len(m), Len(n)
+	local large: number = max(ViewUtils.Len(m), ViewUtils.Len(n))
+	local k: number = large//3
+	
+	local rp: number = lenM + lenN
+	local tp: number = 4*m2 + 4
+
+	local a0Len: number, b0Len: number = SizeLower(m, m2), SizeLower(n, m2)
+	local a1Len: number, b1Len: number = SizeUpper(m, m2), SizeUpper(n, m2)
+
+	--> check if rec needs to be allocated too
+	local sumA = max(a0Len, a1Len) + 1
+	local sumB = max(b0Len, b1Len) + 1
+
+	if sumA >= KARATSUBA_THRESHOLD and sumB >= KARATSUBA_THRESHOLD then
+		SetDummy(dummyView1, 1, sumA)
+		SetDummy(dummyView2, 1, sumB)
+		local _, recTp = ScratchUtils.SizeMulKaratsuba(dummyView1, dummyView2)
+		return rp, tp + recTp
+	end
+
 	return rp, tp 
 end
 

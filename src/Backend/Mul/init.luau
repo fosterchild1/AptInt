@@ -88,75 +88,95 @@ local function MulKaratsuba(a: IntView, b: IntView,
 	AddLimbs(rpAddend, p1, rpAddend)
 end
 
-local function MulToom3(x: IntView, y: IntView): IntView
+local function MulToom3(m: IntView, n: IntView,
+						rp: IntView, tp: IntView)
 	--> https://en.wikipedia.org/wiki/Toom%E2%80%93Cook_multiplication
+	--> using Bodrato's sequences for evaluation and interpolation
 	
-	local largest: number = max(ViewUtils.Len(x), ViewUtils.Len(y))
+	--> splitting
+	local large: number = max(ViewUtils.Len(m), ViewUtils.Len(n))
+	local k: number = large//3
 
-	local k: number = largest//3
-	local khalf: number = k//2
-	local r: number = largest*2//3
+	local m0: IntView, m1: IntView = ViewLower(m, k), ViewSlice(m, k, 2*k)
+	local m2: IntView = ViewUpper(m, 2*k+1)
 
-	--> get slices
-	local x0: IntView, x1: IntView = ViewLower(x, k), ViewSlice(x, k, 2*k)
-	local x2: IntView = ViewSlice(x, 2*k+1, 2*k+r)
+	local n0: IntView, n1: IntView = ViewLower(n, k), ViewSlice(n, k, 2*k)
+	local n2: IntView = ViewUpper(n, 2*k+1)
+	
+	--> evaluation and interpolation. they are combined to reuse scratch space
+	--> v0 and vinf are p(0)q(0) and p(inf)q(inf), which is just m0*n0 and m2*n2
+	local v0: IntView = ViewLower(rp, 2*k)
+	local vinf: IntView = ViewUpper(rp, 4*k)
+	Mul.MulInto(m0, n0, v0, tp)
+	Mul.MulInto(m2, n2, vinf, tp)
 
-	local y0: IntView, y1: IntView = ViewLower(y, k), ViewSlice(y, k, 2*k)
-	local y2: IntView = ViewSlice(y, 2*k+1, 2*k+r)
+	--> p0, q0
+	local bp0: IntView; 
+	local bq0: IntView;
+	AddLimbs(m2, m0, bp0)
+	AddLimbs(n2, n0, bq0)
 	
-	local da1: IntView = AddLimbs(x2, x0)
-	local db1: IntView = AddLimbs(y2, y0)
+	--> p(-1), q(-1) for vm1
+	--> subtraction can result in a negative number, so we have to account for that
+	local da1neg: boolean, db1neg: boolean = Cmp.LowerThan(bp0, m1), Cmp.LowerThan(bq0, n1)
+	local pm1: IntView;
+	local qm1: IntView;
+	if da1neg then SubLimbs(m1, bp0, pm1) else SubLimbs(bp0, m1, pm1) end
+	if db1neg then SubLimbs(n1, bq0, qm1) else SubLimbs(bq0, n1, qm1) end
 	
-	--> these can be negative so we have to account for their sign
-	local da1neg: boolean, db1neg: boolean = Cmp.LowerThan(da1, x1), Cmp.LowerThan(db1, y1)
-	local vm1lhs: IntView = da1neg and SubLimbs(x1, da1) or SubLimbs(da1, x1)
-	local vm1rhs: IntView = db1neg and SubLimbs(y1, db1) or SubLimbs(db1, y1)
-	
-	local vm1: IntView = Mul.MulLimbs(vm1lhs, vm1rhs)
+	--> vm1
 	local vm1neg: boolean = da1neg ~= db1neg
+	local vm1: IntView;
+	Mul.MulInto(pm1, qm1, vm1)
 	
-	da1 = AddLimbs(da1, x1, true)
-	db1 = AddLimbs(db1, y1, true)
-
-	local v0: IntView = Mul.MulLimbs(x0, y0)
-	local vinf: IntView = Mul.MulLimbs(x2, y2)
-	local v1: IntView = Mul.MulLimbs(da1, db1)
+	--> p(1), q(1) for v1
+	AddLimbs(bp0, m1, bp0)
+	AddLimbs(bq0, n1, bq0)
+	local v1: IntView;
+	Mul.MulInto(bp0, bq0, v1)
 	
-	da1 = AddLimbs(da1, x2, true)
-	db1 = AddLimbs(db1, y2, true)
-
-	local v2: {number} = SubLimbs(AddLimbs(da1, da1, true), x0, true)
-	v2 = Mul.MulLimbs(v2, SubLimbs(AddLimbs(db1, db1, true), y0, true))
+	--> p(2), q(2) for v2
+	AddLimbs(bp0, m2, bp0)
+	AddLimbs(bq0, n2, bq0)
+	local v2: IntView;
+	AddLimbs(bp0, bp0, bp0)
+	SubLimbs(bp0, m0, bp0)
 	
-	--> all divisions here are single-limb, so they are linear.
-	v2 = (vm1neg and AddLimbs(v2, vm1, true) or SubLimbs(v2, vm1, true))
-	local tm1: {number} = vm1neg and AddLimbs(v1, vm1) or SubLimbs(v1, vm1)
-	Utils.DivByInt(v2, 3, true)
-	Utils.DivByReciprocal(tm1, 2, true)
+	AddLimbs(bq0, bq0, bq0)
+	SubLimbs(bq0, n0, bq0)
 	
-	v1 = SubLimbs(v1, v0, true)
+	Mul.MulInto(bp0, bq0, v2)
+	if vm1neg then AddLimbs(v2, vm1, v2) else SubLimbs(v2, vm1, v2) end
 	
-	local vinf2: {number} = AddLimbs(vinf, vinf)
+	local tm1: IntView;
+	if vm1neg then AddLimbs(v1, vm1, tm1) else SubLimbs(v1, vm1, tm1) end
 	
-	Utils.DivByReciprocal(SubLimbs(v2, v1, true), 2, true)
-	v1 = SubLimbs(SubLimbs(v1, tm1, true), vinf, true)
-	v2 = SubLimbs(v2, vinf2, true)
-	tm1 = SubLimbs(tm1, v2, true)
+	Utils.DivByInt(v2, 3, v2)
+	Utils.DivByReciprocal(tm1, 2, tm1)
 	
-	--> combine to get result = (vinf << 4k) + (v2 << 3k) + (v1 << 2k) + (tm1 << k) + v0
-	local result: {number} = LeftShift(vinf, k, true)
-	result = AddLimbs(result, v2, true)
+	SubLimbs(v1, v0, v1)
 	
-	LeftShift(result, k, true)
-	result = AddLimbs(result, v1, true)
+	local vinf2: IntView;
+	AddLimbs(vinf, vinf, vinf2)
 	
-	LeftShift(result, k, true)
-	result = AddLimbs(result, tm1, true)
+	SubLimbs(v2, v1, v2)
+	Utils.DivByReciprocal(v2, 2, v2)
+	SubLimbs(v1, tm1, v1)
+	SubLimbs(v1, vinf, v1)
 	
-	LeftShift(result, k, true)
-	result = AddLimbs(result, v0, true)
-
-	return result
+	SubLimbs(v2, vinf2, v2)
+	SubLimbs(tm1, v2, tm1)
+	
+	--> recomposition
+	--> result = (vinf << 4k) + (v2 << 3k) + (v1 << 2k) + (tm1 << k) + v0
+	--> vinf and v0 are already in rp, so just add tm1, v1, v2
+	
+	local v2rp: IntView;
+	local v1rp: IntView;
+	local tm1rp: IntView;
+	AddLimbs(result, v2, v2rp)
+	AddLimbs(result, v1, v1rp)
+	AddLimbs(result, tm1, tm1rp)
 end
 
 function Mul.MulInto(self: IntView, factor: IntView, 
