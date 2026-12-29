@@ -19,7 +19,6 @@ type IntView = Types.IntView
 --> OPTIMIAZTION FUNCTION CONSTANTS
 -- ================================
 
-const ReturnAlloc = Utils.ReturnAlloc
 const ViewUpper = ViewUtils.ViewUpper
 const ViewLower = ViewUtils.ViewLower
 const ViewSlice = ViewUtils.ViewSlice
@@ -69,7 +68,6 @@ local function DivBZ3n2n(a1: {number}, a2: {number}, a3: {number}, b1: {number},
 		if #q == 0 then
 			D = {}
 		else
-			ReturnAlloc(a1a2)
 			D = Mul.MulLimbs(q, b2)
 		end
 	else -- step 3b: a1 >= b1
@@ -86,7 +84,6 @@ local function DivBZ3n2n(a1: {number}, a2: {number}, a3: {number}, b1: {number},
 	
 	--> only do B = if R<D. comparison runs twice but comparison never was slow
 	if Cmp.LowerThan(R, D) then
-		if a1a2 then ReturnAlloc(a1a2) end
 		local B: {number} = AddLimbs(LeftShift(b1, n), b2, true) -- [b1, b2]
 		
 		while Cmp.LowerThan(R, D) do
@@ -127,16 +124,12 @@ function DivBZ2n1n(A: {number}, B: {number}, noRet: boolean?): ({number}, {numbe
 	--> get q1,R
 	local q1: {number}, r: {number} = DivBZ3n2n(a1, a2, a3, b1, b2)
 	
-	ReturnAlloc(a1); ReturnAlloc(a2); ReturnAlloc(a3)
 	local r1: {number}, r2: {number} = ViewUpper(r, k), ViewLower(r, k)
 	local a4: {number} = ViewLower(A, k)
 	local q2: {number}, S: {number} = DivBZ3n2n(r1, r2, a4, b1, b2)
 
 	--> Q=[q1,q2]
 	local Q: {number} = AddLimbs(LeftShift(q1, k, true), q2, true) -- Q = [q1,q2]
-	ReturnAlloc(r1); ReturnAlloc(r2)
-	ReturnAlloc(q2); ReturnAlloc(a4)
-	
 	return Q, S
 end
 
@@ -191,8 +184,6 @@ local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number}
 		quotient = AddLimbs(quotient, LeftShift(qi, i*n, true), true)
 
 		z = AddLimbs(LeftShift(ri, n, true), ai1, true)
-		ReturnAlloc(qi) -- will be used inside divbz2n1n by getslice
-		ReturnAlloc(ai1) -- will be used by next iteration ai1
 	end
 	
 	local qi: {number}, ri: {number} = DivBZ2n1n(z, bShifted)

@@ -95,13 +95,13 @@ local function MulToom3(m: IntView, n: IntView,
 	
 	--> splitting
 	local large: number = max(ViewUtils.Len(m), ViewUtils.Len(n))
-	local k: number = large//3
+	local k: number = (large + 2)//3
 
-	local m0: IntView, m1: IntView = ViewLower(m, k), ViewSlice(m, k, 2*k)
-	local m2: IntView = ViewUpper(m, 2*k+1)
+	local m0: IntView, m1: IntView = ViewLower(m, k), ViewSlice(m, k, 2*k - 1)
+	local m2: IntView = ViewUpper(m, 2*k)
 
-	local n0: IntView, n1: IntView = ViewLower(n, k), ViewSlice(n, k, 2*k)
-	local n2: IntView = ViewUpper(n, 2*k+1)
+	local n0: IntView, n1: IntView = ViewLower(n, k), ViewSlice(n, k, 2*k - 1)
+	local n2: IntView = ViewUpper(n, 2*k)
 	
 	--> evaluation and interpolation. they are combined to reuse scratch space
 	--> v0 and vinf are p(0)q(0) and p(inf)q(inf), which is just m0*n0 and m2*n2

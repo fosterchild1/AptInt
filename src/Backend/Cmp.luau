@@ -35,7 +35,7 @@ function Cmp.LowerThan(x: IntView , y: IntView): boolean
 end
 
 function Cmp.LowerOrEqual(x: IntView, y: IntView): boolean
-	return Cmp.Compare(x, y) < 0
+	return Cmp.Compare(x, y) <= 0
 end
 
 function Cmp.Equals(x: IntView, y: IntView): boolean

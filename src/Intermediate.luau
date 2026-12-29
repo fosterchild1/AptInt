@@ -231,7 +231,8 @@ function Intermediate.Div(self: AptInt, divisor: AptInt): (AptInt, AptInt)
 	--> perform division
 	local quotView: IntView, remView: IntView
 	if ViewUtils.Len(divisorView) == 1 then -- single limb division
-		quotView, remView = Div.DivByInt(selfView, divisorView.limbs[divisorView.viewStart])
+		quotView = Utils.GetAlloc(ViewUtils.Len(selfView))
+		quotView, remView = Div.DivByInt(selfView, divisorView.limbs[divisorView.viewStart], quotView)
 	else
 		quotView, remView = Div.DivLimbs(selfView, divisorView)
 	end
