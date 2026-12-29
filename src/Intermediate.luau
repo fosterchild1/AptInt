@@ -194,7 +194,7 @@ function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
 	local result: AptInt = FromView(resultView)
 	result.signum = selfSign * factorSign
 	
-	ViewUtils.CleanupViews()
+	ViewUtils.CleanupViews() -- TODO             ^^^^^^^^^^^^^^^^^^^^^^^^
 	return result
 end
 

@@ -1,4 +1,4 @@
-const constants: {[string]: number} = {
+return table.freeze({
 	BASE = 2^24,
 	INV_BASE = 1/(2^24),
 	BASE_MASK = 16777215, -- BASE - 1 (=0xffffff)
@@ -7,22 +7,20 @@ const constants: {[string]: number} = {
 	RADIX_CHUNK_SIZE = 10^8,
 	RADIX_CHUNK_POW = 8,
 	MAX_TONUMBER_LEN = 43, -- min{k | BASE^k > 2^1024-1}
-	
+
 	ALLOC_MIN_SIZE = 17,
 	ALLOC_POOL_MAX_ENTRIES = 64,
 	ALLOC_POOL_SIZE = 128,
-	
+
 	--> algorithm thresholds (size in limbs)
 	FAST_TOSTRING_THRESHOLD = 2200,
-	
+
 	SQRT_KARATSUBA_THRESHOLD = 32,
 	SQRT_NEWTON_THRESHOLD = 19,
-	
+
 	KARATSUBA_THRESHOLD = 45,
 	TOOM3_THRESHOLD = 450,
-	
+
 	BURNIKEL_THRESHOLD = 280,
 	MIN_BURNIKEL_OFFSET = 40,
-}
-
-return table.freeze(constants)
+})

@@ -34,16 +34,10 @@ export type ValidConstructor = Types.ValidConstructor
 -- ================================
 
 const log10: (number) -> number = math.log10
-const log: (number, number) -> number = math.log
 const floor: (number) -> number = math.floor
-const max: (number, number) -> number = math.max
 const abs: (number) -> number = math.abs
 const sign: (number) -> number = math.sign
 
-const bband: (number, number) -> number = bit32.band
-
--- the types here may be off, but native optimizes them more than their actual types
-const tcreate: (number, number) -> {number} = table.create
 const tinsert: ({number}, number) -> () = table.insert
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
 const tclone: ({number}) -> {number} = table.clone
@@ -229,36 +223,6 @@ end
 AptInt.EqualsRaw = Intermediate.Equals
 AptInt.LowerThanRaw = Intermediate.LowerThan
 AptInt.LowerOrEqualRaw = Intermediate.LowerOrEqual
-
--- ================
---> OTHER FUNCTIONS
--- ================
-
--- Returns a new AptInt equal to <code>self*BASE<sup>n</sup></code>
-function AptInt:LeftShift(n: number): AptInt
-	-- this is the fastest way to leftshift
-	local selfSign: number = self.signum
-	if selfSign == 0 then
-		return FromLimbs({})
-	end
-
-	local shifted: AptInt = FromLimbs(tmove(self.limbs, 1, #self.limbs, n+1, tcreate(n, 0)))
-	shifted.signum = selfSign
-	return shifted
-end
-
--- Returns a new AptInt equal to <code>self/BASE<sup>n</sup></code>
-function AptInt:RightShift(n: number): AptInt
-	local selfSign: number = self.signum
-	local limbLen: number = #self.limbs
-	if selfSign == 0 or n >= limbLen then
-		return FromLimbs({})
-	end
-
-	local shifted: AptInt = FromLimbs(tmove(self.limbs, n+1, limbLen, 1, {}))
-	shifted.signum = selfSign
-	return shifted
-end
 
 -- ============
 --> METAMETHODS

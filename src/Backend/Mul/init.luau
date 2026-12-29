@@ -104,23 +104,23 @@ local function MulToom3(x: IntView, y: IntView): IntView
 	local y0: IntView, y1: IntView = ViewLower(y, k), ViewSlice(y, k, 2*k)
 	local y2: IntView = ViewSlice(y, 2*k+1, 2*k+r)
 	
-	local da1: {number} = AddLimbs(x2, x0)
-	local db1: {number} = AddLimbs(y2, y0)
+	local da1: IntView = AddLimbs(x2, x0)
+	local db1: IntView = AddLimbs(y2, y0)
 	
 	--> these can be negative so we have to account for their sign
 	local da1neg: boolean, db1neg: boolean = Cmp.LowerThan(da1, x1), Cmp.LowerThan(db1, y1)
-	local vm1lhs: {number} = da1neg and SubLimbs(x1, da1) or SubLimbs(da1, x1)
-	local vm1rhs: {number} = db1neg and SubLimbs(y1, db1) or SubLimbs(db1, y1)
+	local vm1lhs: IntView = da1neg and SubLimbs(x1, da1) or SubLimbs(da1, x1)
+	local vm1rhs: IntView = db1neg and SubLimbs(y1, db1) or SubLimbs(db1, y1)
 	
-	local vm1: {number} = Mul.MulLimbs(vm1lhs, vm1rhs)
+	local vm1: IntView = Mul.MulLimbs(vm1lhs, vm1rhs)
 	local vm1neg: boolean = da1neg ~= db1neg
 	
 	da1 = AddLimbs(da1, x1, true)
 	db1 = AddLimbs(db1, y1, true)
 
-	local v0: {number} = Mul.MulLimbs(x0, y0)
-	local vinf: {number} = Mul.MulLimbs(x2, y2)
-	local v1: {number} = Mul.MulLimbs(da1, db1)
+	local v0: IntView = Mul.MulLimbs(x0, y0)
+	local vinf: IntView = Mul.MulLimbs(x2, y2)
+	local v1: IntView = Mul.MulLimbs(da1, db1)
 	
 	da1 = AddLimbs(da1, x2, true)
 	db1 = AddLimbs(db1, y2, true)
