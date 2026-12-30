@@ -122,8 +122,12 @@ function Utils.LeftShift(limbs: {number}, amount: number, inPlace: boolean?): {n
 	return tmove(limbs, 1, limbLen, amount + 1, allocTbl)
 end
 
+local function Len(view: IntView): number
+	return view.viewEnd - view.viewStart + 1
+end
+
 function Utils.DivByInt(self: IntView, div: number, result: IntView): (IntView, IntView)
-	local selfLen: number = ViewUtils.Len(self)
+	local selfLen: number = Len(self)
 	local quotient: IntView = result
 	
 	local selfLimbs: {number}, quotLimbs: {number} = self.limbs, quotient.limbs
@@ -152,7 +156,7 @@ function Utils.DivByReciprocal(self: IntView, div: number, result: IntView): Int
 	local selfLimbs: {number}, quotLimbs: {number} = self.limbs, result.limbs
 	local selfStart: number, quotStart: number = self.viewStart - 1, result.viewStart - 1
 	
-	local len: number = ViewUtils.Len(self)
+	local len: number = Len(self)
 	
 	local invDiv: number = 1/div
 	local carry: number = 0

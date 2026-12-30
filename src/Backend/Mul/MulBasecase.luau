@@ -16,6 +16,11 @@ const BASE: number = Constants.BASE
 const INV_BASE: number = Constants.INV_BASE
 
 -- Normal O(n^2) algorithm
+
+local function Len(view: IntView): number
+	return view.viewEnd - view.viewStart + 1
+end
+
 return function(self: IntView, factor: IntView, result: IntView)
 	local selfLen: number, factorLen: number = ViewUtils.Len(self), ViewUtils.Len(factor)
 	local selfStart: number, factorStart: number, resultStart: number =
@@ -42,7 +47,7 @@ return function(self: IntView, factor: IntView, result: IntView)
 		end
 
 		if p >= BASE then
-			carry = floor(p * INV_BASE)
+			carry = p // BASE
 			resultLimbs[resultStart + i] = p % BASE
 			continue
 		end

@@ -15,8 +15,12 @@ const tinsert: ({number}, number) -> () = table.insert
 const BASE: number = Constants.BASE
 const INV_BASE: number = Constants.INV_BASE
 
+local function Len(view: IntView): number
+	return view.viewEnd - view.viewStart + 1
+end
+
 return function(self: IntView, num: number, result: IntView)
-	local selfLen: number = ViewUtils.Len(self)
+	local selfLen: number = Len(self)
 
 	local selfLimbs: {number}, resultLimbs: {number} = self.limbs, result.limbs
 	local selfStart: number, resultStart: number = self.viewStart, result.viewStart

@@ -8,7 +8,6 @@ local Types = require("../../Types")
 
 type IntView = Types.IntView
 
-const tclone: ({number}) -> {number} = table.clone
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
 
 const BASE: number = Constants.BASE

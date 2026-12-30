@@ -187,14 +187,14 @@ function Intermediate.Mul(self: AptInt, factor: AptInt): AptInt
 		resultView = Utils.GetAlloc(ViewUtils.Len(selfView))
 		Mul.MulInt(ToView(self), factorLimbs[1], resultView)
 	else
-		ViewUtils.ReserveViews(500_000) -- TODO: actually calculate this
+		ViewUtils.ReserveViews(50_000) -- TODO: actually calculate this
 		resultView = Mul.MulLimbs(ToView(self), ToView(factor))
 	end
 
 	local result: AptInt = FromView(resultView)
 	result.signum = selfSign * factorSign
 	
-	ViewUtils.CleanupViews() -- TODO             ^^^^^^^^^^^^^^^^^^^^^^^^
+	ViewUtils.CleanupViews() -- TODO             ^^^^^^^^^^^^^^^^^^^^^^^
 	return result
 end
 

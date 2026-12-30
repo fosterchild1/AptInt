@@ -15,7 +15,7 @@ const tclone: ({number}) -> {number} = table.clone
 const tmove: ({number}, number, number, number, {number}) -> {number} = table.move
 
 const EMPTY_TBL: {number} = {}
-const DEFAULT_VIEW: IntView = {limbs = EMPTY_TBL, viewStart = 1, viewEnd = 1}
+const DEFAULT_VIEW: IntView = {limbs = EMPTY_TBL, viewStart = 1, viewEnd = 0}
 
 const views: {IntView} = {}
 local viewsIdx: number = 0

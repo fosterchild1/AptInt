@@ -14,7 +14,7 @@ type IntView = Types.IntView
 
 const Len = ViewUtils.Len
 
-const max: (number, number) -> number = math.max
+const max: (...number) -> number = math.max
 
 const KARATSUBA_THRESHOLD: number = Constants.KARATSUBA_THRESHOLD
 const TOOM3_THRESHOLD: number = Constants.TOOM3_THRESHOLD
@@ -35,6 +35,15 @@ local function SizeUpper(x: IntView, n: number): number
 	local len: number = Len(x)
 	if len < n then return 0 end
 	return len - n
+end
+
+local function SizeSlice(x: IntView, startIdx: number, endIdx: number): number
+	local len: number = Len(x)
+	startIdx = max(startIdx, 0)
+	
+	if endIdx >= len then endIdx = len - 1 end
+	if startIdx > endIdx then return 0 end
+	return endIdx - startIdx + 1
 end
 
 function ScratchUtils.SizeMulKaratsuba(a: IntView, b: IntView): (number, number)
@@ -61,11 +70,8 @@ function ScratchUtils.SizeMulKaratsuba(a: IntView, b: IntView): (number, number)
 	--> add recursive block [ rec ]
 	local sumA = max(a0Len, a1Len) + 1
 	local sumB = max(b0Len, b1Len) + 1
-	SetDummy(dummyView1, 1, sumA)
-	SetDummy(dummyView2, 1, sumB)
 	
-	tp += ScratchUtils.tpSizeMul(dummyView1, dummyView2)
-	
+	tp += ScratchUtils.tpSizeMul(sumA, sumB)
 	return rp, tp 
 end
 
@@ -73,55 +79,55 @@ end
 function ScratchUtils.SizeMulToom3(m: IntView, n: IntView): (number, number)
 	--[[
 		rp [ k k ] [ k k ] [ k k ]
-		   ^v0     ^v2     ^vinf
+		   ^v0     ^v1     ^vinf
 		      [       ][      ]
-		      ^v1     ^v3
+		      ^tm1     ^v2
 		total space: 6k
 		
-		tp [ k + 1 ] [ k + 1 ] [ k + 1 ] [ k + 1 ] [ 2k + 2 ]
+		tp [ k + 4 ] [ k + 4 ] [ k + 1 ] [ k + 1 ] [ 2k + 9 ]
 		   ^bp0      ^bq0      ^pm1     ^qm1      ^vm1/tm1
-		   [ 2k + 2 ] [ 2k + 2 ] [ 2k + 1 ]
-		   ^v1        ^v2        ^vinf2
+		   [ 2k + 5 ] [ 2k + 9 ] [ 2k + 1 ] [      rec     ]
+		   ^v1        ^v2        ^vinf2     ^mul temp values
 		   
-		total space: 2n + 4 + rec(a1 + a0, b1 + b0)
+		total space: 12k + 34 + max(rec)
 	]]
-
+	
+	--> base space needed
 	local lenM: number, lenN: number = Len(m), Len(n)
-	local large: number = max(ViewUtils.Len(m), ViewUtils.Len(n))
+	local large: number = max(lenM, lenN)
 	local k: number = (large + 2)//3
 	
 	local rp: number = lenM + lenN
-	local tp: number = 4*m2 + 4
+	local tp: number = 12*k+34
+	
+	--> now we account for rec in this really ugly way
+	--> worst case: max(0, 1, 2) + 4
+	local m0: number, m1: number = SizeLower(m, k), SizeSlice(m, k, 2*k - 1)
+	local m2: number = SizeUpper(m, 2*k)
 
-	local a0Len: number, b0Len: number = SizeLower(m, m2), SizeLower(n, m2)
-	local a1Len: number, b1Len: number = SizeUpper(m, m2), SizeUpper(n, m2)
+	local n0: number, n1: number = SizeLower(n, k), SizeSlice(n, k, 2*k - 1)
+	local n2: number = SizeUpper(n, 2*k)
+	
+	local maxLen: number = max(m0, m1, m2) + 4
+	
+	local rec: number = ScratchUtils.tpSizeMul(maxLen, maxLen)
 
-	--> check if rec needs to be allocated too
-	local sumA = max(a0Len, a1Len) + 1
-	local sumB = max(b0Len, b1Len) + 1
-
-	if sumA >= KARATSUBA_THRESHOLD and sumB >= KARATSUBA_THRESHOLD then
-		SetDummy(dummyView1, 1, sumA)
-		SetDummy(dummyView2, 1, sumB)
-		local _, recTp = ScratchUtils.SizeMulKaratsuba(dummyView1, dummyView2)
-		return rp, tp + recTp
-	end
-
-	return rp, tp 
+	return rp, tp + rec
 end
 
-function ScratchUtils.tpSizeMul(x: IntView, y: IntView): number
-	local lenX: number, lenY: number = Len(x), Len(y)
+function ScratchUtils.tpSizeMul(lenX: number, lenY: number): number
+	local x: IntView, y: IntView = dummyView1, dummyView2
+	SetDummy(x, 1, lenX); SetDummy(y, 1, lenY)
 	
 	if lenX <= KARATSUBA_THRESHOLD or lenY <= KARATSUBA_THRESHOLD then
 		return 0 -- basecase multiplication doesn't need scratch
-	else--[[if lenX <= TOOM3_THRESHOLD or lenY <= TOOM3_THRESHOLD then]]
+	elseif lenX <= TOOM3_THRESHOLD or lenY <= TOOM3_THRESHOLD then
 		local _: number, tp: number = ScratchUtils.SizeMulKaratsuba(x, y)
 		return tp
 	end
-	--[[
+
 	local _: number, tp: number = ScratchUtils.SizeMulToom3(x, y)
-	return tp]]
+	return tp
 end
 
 function ScratchUtils.SizeDivKnuths(U: IntView, V: IntView): (number, number)

@@ -17,6 +17,10 @@ const BASE: number = Constants.BASE
 
 Sub.SubInt = require("@self/SubInt")
 
+local function Len(view: IntView): number
+	return view.viewEnd - view.viewStart + 1
+end
+
 function Sub.SubLimbs(self: IntView, term: IntView, result: IntView)
 	local selfLen: number, termLen: number = ViewUtils.Len(self), ViewUtils.Len(term)
 	
