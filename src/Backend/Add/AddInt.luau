@@ -31,8 +31,10 @@ return function(self: IntView, addend: number, result: IntView)
 
 		--> no more carry: copy the remaining limbs
 		resultLimbs[resultStart + i] = sum
+		carry = 0
+		
 		tmove(selfLimbs, selfStart + i + 1, selfEnd, resultStart + i + 1, resultLimbs)
-		return
+		break
 	end
 
 	result.viewEnd = resultStart + len - 1
