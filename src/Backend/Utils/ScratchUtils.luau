@@ -112,7 +112,7 @@ function ScratchUtils.SizeMulToom3(m: IntView, n: IntView): (number, number)
 	local n0: number, n1: number = SizeLower(n, k), SizeSlice(n, k, 2*k - 1)
 	local n2: number = SizeUpper(n, 2*k)
 	
-	local maxLen: number = max(m0, m1, m2) + 4
+	local maxLen: number = max(m0, m1, m2, n0, n1, n2) + 4
 	
 	local rec: number = ScratchUtils.tpSizeMul(maxLen, maxLen)
 
@@ -123,9 +123,9 @@ function ScratchUtils.tpSizeMul(lenX: number, lenY: number): number
 	local x: IntView, y: IntView = dummyView1, dummyView2
 	SetDummy(x, 1, lenX); SetDummy(y, 1, lenY)
 	
-	if lenX <= KARATSUBA_THRESHOLD or lenY <= KARATSUBA_THRESHOLD then
+	if lenX < KARATSUBA_THRESHOLD or lenY < KARATSUBA_THRESHOLD then
 		return 0 -- basecase multiplication doesn't need scratch
-	elseif lenX <= TOOM3_THRESHOLD or lenY <= TOOM3_THRESHOLD then
+	elseif lenX < TOOM3_THRESHOLD or lenY < TOOM3_THRESHOLD then
 		local _: number, tp: number = ScratchUtils.SizeMulKaratsuba(x, y)
 		return tp
 	end

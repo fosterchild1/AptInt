@@ -205,6 +205,12 @@ function Mul.MulInto(self: IntView, factor: IntView,
 	
 	local selfLen: number, factorLen: number = ViewUtils.Len(self), ViewUtils.Len(factor)
 	
+	--> multiplying by 0
+	if selfLen == 0 or factorLen == 0 then
+		rp.viewEnd = rp.viewStart - 1
+		return rp
+	end
+	
 	if selfLen < KARATSUBA_THRESHOLD or factorLen < KARATSUBA_THRESHOLD then
 		Mul.MulBasecase(self, factor, rp)
 	elseif selfLen < TOOM3_THRESHOLD or factorLen < TOOM3_THRESHOLD then
