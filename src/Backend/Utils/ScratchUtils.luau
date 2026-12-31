@@ -14,7 +14,11 @@ type IntView = Types.IntView
 
 const Len = ViewUtils.Len
 
+const floor: (number) -> number = math.floor
+const log: (number, number) -> number = math.log
 const max: (...number) -> number = math.max
+
+const BASE: number = Constants.BASE
 
 const KARATSUBA_THRESHOLD: number = Constants.KARATSUBA_THRESHOLD
 const TOOM3_THRESHOLD: number = Constants.TOOM3_THRESHOLD
@@ -181,6 +185,40 @@ function ScratchUtils.SizeNewtonHeronSqrt(n: IntView): (number, number)
 	local half:number = (len+1)//2
 	
 	return half + 1,5 *half+4
+end
+
+function ScratchUtils.SizePowInt(n: IntView, exp: number): (number, number)
+	--[[
+		rp [ rp ]
+		total space: rp
+		
+		tp [ rp ] [ rp ] [      rec    ]
+		   ^x     ^temp  ^mul rec values
+		total space: 2*rp + rec
+	]]
+	
+	local len: number = ViewUtils.Len(n)
+	
+	local rp: number = len * exp + 1
+	local tp: number = 2*rp
+	
+	local xSize: number = len * 2^floor(log(exp, 2))
+	
+	local xTP: number = ScratchUtils.tpSizeMul(xSize, xSize)
+	local xrpTP: number = ScratchUtils.tpSizeMul(xSize, rp)
+	
+	return rp, tp + max(xTP, xrpTP)
+end
+
+function ScratchUtils.SizePow(n: IntView, exp: IntView): (number, number)
+	local x: number = 0
+	local expLimbs: {number} = exp.limbs
+	
+	for i: number = exp.viewEnd, exp.viewStart, -1 do
+		x = x * BASE + expLimbs[i]
+	end
+	
+	return ScratchUtils.SizePowInt(n, x)
 end
 
 return ScratchUtils

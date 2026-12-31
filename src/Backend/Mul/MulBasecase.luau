@@ -35,7 +35,6 @@ return function(self: IntView, factor: IntView, result: IntView)
 	
 	local len: number = selfLen + factorLen
 	
-	
 	factorLen -= 1
 	local carry: number = 0
 	for i: number = 1, len do

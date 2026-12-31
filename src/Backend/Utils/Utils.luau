@@ -32,14 +32,6 @@ const EMPTY: {number} = {}
 local tblPools: {{{number}}} = {}
 for i: number = 1, 300_000//ALLOC_POOL_SIZE do
 	local pool: {{number}} = tcreate(ALLOC_POOL_MAX_ENTRIES)
-
-	--> initialize it with a small pool of tables
-	if i <= 128 then
-		for _: number = 1, ALLOC_POOL_MAX_ENTRIES/2 do
-			tinsert(pool, tcreate(i * ALLOC_POOL_SIZE, 0))
-		end
-	end
-
 	tinsert(tblPools, pool)
 end
 
@@ -52,20 +44,24 @@ local function GetLimbsAlloc(size: number): {number}
 	if size < ALLOC_MIN_SIZE then
 		return tcreate(size, 0)
 	end
-
+	
 	local idx: number = ceil(size / ALLOC_POOL_SIZE)
 	local pool: {{number}} = tblPools[idx]
-	local numTbls: number = pool and #pool or 0
+	if not pool then
+		return tcreate(size, 0)
+	end
+	
+	local poolSize: number = #pool
 
 	--> if pool is empty, try the next one
-	if numTbls == 0 then
+	if poolSize == 0 then
 		pool = tblPools[idx + 1]
-		numTbls = #pool
+		poolSize = #pool
 	end
 
-	if numTbls > 0 then
-		local extTbl: {number} = pool[numTbls]
-		pool[numTbls] = nil
+	if poolSize > 0 then
+		local extTbl: {number} = pool[poolSize]
+		pool[poolSize] = nil
 
 		tclear(extTbl)
 		return tmove(ZEROS, 1, size, 1, extTbl)

@@ -291,41 +291,38 @@ function Intermediate.Mod(self: AptInt, div: AptInt): AptInt
 end
 
 -- Returns a new AptInt equal to <code>a ^ b</code>.
-function Intermediate.Pow(self: AptInt, pow: AptInt): AptInt
-	local selfSign: number, powSign: number = self.signum, pow.signum
-	local selfLimbs: {number}, powLimbs: {number} = self.limbs, pow.limbs
+function Intermediate.Pow(self: AptInt, exp: AptInt): AptInt
+	local selfSign: number, expSign: number = self.signum, exp.signum
+	local selfLimbs: {number}, expLimbs: {number} = self.limbs, exp.limbs
 
-	local powLen: number = #powLimbs
-	local oddPow: boolean = powLen > 0 and powLimbs[1] % 2 == 1
+	local powLen: number = #expLimbs
+	local oddPow: boolean = powLen > 0 and expLimbs[1] % 2 == 1
 
 	--> CASES
-	if powSign ~= 1 then
+	if expSign ~= 1 then
 		return FromLimbs({1})
 	elseif selfSign == 0 then
 		return FromLimbs({})
 	end
 
-	if powLen == 1 and powLimbs[1] == 1 then
+	if powLen == 1 and expLimbs[1] == 1 then
 		return self:clone()
 	elseif #selfLimbs == 1 and selfLimbs[1] == 1 then
 		local unit: AptInt = FromLimbs({1})
-		if selfSign == -1 and oddPow then
+		if selfSign == -1 and oddPow then -- (-x)^k sign handling
 			unit.signum = -1
 		end
 
 		return unit
 	end
 	
-	local resultView: IntView
-	if powLen == 1 then -- single-limb exponentiation
-		resultView = Pow.PowInt(ToView(self), powLimbs[1])
-	else
-		resultView = Pow.PowLimbs(ToView(self), ToView(pow))
-	end
+	local resultView: IntView = Pow.Pow(ToView(self), ToView(exp))
 
 	local result: AptInt = FromView(resultView)
 	if selfSign == -1 and oddPow then -- (-x)^k sign handling
 		result.signum = -1
+	else
+		result.signum = 1
 	end
 	return result
 end

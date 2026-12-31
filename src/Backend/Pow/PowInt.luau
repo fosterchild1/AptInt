@@ -8,20 +8,34 @@ local Types = require("../../Types")
 
 type IntView = Types.IntView
 
-return function(limbs: IntView, exp: number): IntView
+return function(self: IntView, exp: number,
+				rp: IntView, tp: IntView)
+	
 	--> exponentiation by squaring
 	--> https://en.wikipedia.org/wiki/Exponentiation_by_squaring
-
-	local result: IntView = ViewUtils.ToView({1})
 	
+	--> slicing
+	local size: number = ViewUtils.Len(rp)
+	
+	local x: IntView = ViewUtils.ViewLower(tp, size)
+	local temp: IntView = ViewUtils.ViewSlice(tp, size, 2*size-1)
+	local rec: IntView = ViewUtils.ViewUpper(tp, 2*size)
+	
+	--> set result = 1
+	rp.limbs[rp.viewStart] = 1
+	rp.viewEnd = rp.viewStart
+	
+	ViewUtils.Replace(x, self)
 	while exp > 0 do
 		if exp % 2 == 1 then
-			result = Mul.MulLimbs(limbs, result)
+			Mul.MulInto(x, rp, temp, rec)
+			ViewUtils.Replace(rp, temp)
 		end
 
-		limbs = Mul.MulLimbs(limbs, limbs)
 		exp //= 2
+		if exp <= 0 then break end
+		
+		Mul.MulInto(x, x, temp, rec)
+		ViewUtils.Replace(x, temp)
 	end
-
-	return result
 end

@@ -26,8 +26,7 @@ return function(n: IntView, rp: IntView, tp: IntView)
 	local q: IntView = ViewUtils.ViewSlice(tp, 2*half + 2, 3*half + 2)
 	local divTP: IntView = ViewUtils.ViewUpper(tp, 3*half + 3)
 
-	--> zero out getalloc, and set prev1 = BASE^half
-	for i: number = prev1.viewStart, prev1.viewEnd do prev1.limbs[i] = 0 end
+	--> set prev1 = BASE^half
 	prev1.limbs[prev1.viewEnd] = 1
 
 	while true do

@@ -36,7 +36,7 @@ Radix.NaiveToString = require("@self/NaiveToString")
 
 local function PowBase(k: number): IntView
 	if not powCache[k] then
-		powCache[k] = Pow.PowInt(ToView{10}, k)
+		powCache[k] = Pow.Pow(ToView{10}, ToView({k}))
 	end
 	
 	return powCache[k]

@@ -64,6 +64,10 @@ local function MulKaratsuba(a: IntView, b: IntView,
 	local lenA: number, lenB: number = ViewUtils.Len(a), ViewUtils.Len(b)
 	rp.viewEnd = rp.viewStart + lenA + lenB - 1
 	
+	--> TODO: move this to a function
+	local rpLimbs: {number} = rp.limbs
+	for i: number = rp.viewStart, rp.viewEnd do rpLimbs[i] = 0 end
+
 	local m2: number = (max(lenA, lenB) + 1)//2
 	
 	local a0: IntView, b0: IntView = ViewLower(a, m2), ViewLower(b, m2)
@@ -102,6 +106,9 @@ local function MulToom3(m: IntView, n: IntView,
 	local lenM: number, lenN: number = ViewUtils.Len(m), ViewUtils.Len(n)
 	rp.viewEnd = rp.viewStart + lenM + lenN - 1
 	
+	local rpLimbs: {number} = rp.limbs
+	for i: number = rp.viewStart, rp.viewEnd do rpLimbs[i] = 0 end
+
 	--> splitting
 	local large: number = max(lenM, lenN)
 	local k: number = (large + 2)//3

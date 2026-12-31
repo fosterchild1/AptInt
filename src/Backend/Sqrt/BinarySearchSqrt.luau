@@ -26,10 +26,8 @@ return function(n: IntView, rp: IntView, tp: IntView)
 	local high: IntView = ViewUtils.ViewSlice(tp, half + 1, 2*half + 1)
 	local sqSlice: IntView = ViewUtils.ViewUpper(tp, 2*half+2)
 	
-	--> zero out the getalloc data, then set low = 10...0 and high = 10...0
+	--> set low = 10...0 and high = 10...0
 	local lowLimbs: {number}, highLimbs: {number} = low.limbs, high.limbs
-	for i: number = low.viewStart, low.viewEnd do lowLimbs[i] = 0 end
-	for i: number = high.viewStart, high.viewEnd do highLimbs[i] = 0 end
 	lowLimbs[low.viewEnd] = 1
 	highLimbs[high.viewEnd] = 1
 	
