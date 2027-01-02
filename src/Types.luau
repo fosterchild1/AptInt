@@ -32,21 +32,18 @@ export type AptIntAPI = {
 	read clone: (n: AptInt) -> AptInt,
 	read Negate: (n: AptInt, inPlace: boolean?) -> AptInt,
 
-	read AddRaw: (self: AptInt, term: AptInt, inPlace: boolean?) -> AptInt,
-	read SubtractRaw: (self: AptInt, term: AptInt, inPlace: boolean?) -> AptInt,
-	read MultiplyRaw: (self: AptInt, factor: AptInt) -> AptInt,
-	read DivideRaw: (self: AptInt, divisor: AptInt) -> (AptInt, AptInt),
-	read ModRaw: (self: AptInt, div: AptInt) -> AptInt,
-	read PowRaw: (self: AptInt, pow: AptInt) -> AptInt,
+	read Add: (self: AptInt, term: AptInt, inPlace: boolean?) -> AptInt,
+	read Sub: (self: AptInt, term: AptInt, inPlace: boolean?) -> AptInt,
+	read Mul: (self: AptInt, factor: AptInt) -> AptInt,
+	read Div: (self: AptInt, divisor: AptInt) -> (AptInt, AptInt),
+	read Mod: (self: AptInt, div: AptInt) -> AptInt,
+	read Pow: (self: AptInt, pow: AptInt) -> AptInt,
 	read sqrt: (self: AptInt) -> AptInt,
 
-	read EqualsRaw: (self: AptInt, num: AptInt) -> boolean,
-	read LowerThanRaw: (self: AptInt, num: AptInt) -> boolean,
-	read LowerOrEqualToRaw: (self: AptInt, num: AptInt) -> boolean,
-
-	read LeftShift: (self: AptInt, n: number) -> AptInt,
-	read RightShift: (self: AptInt, n: number) -> AptInt,
-
+	read Equals: (self: AptInt, num: AptInt) -> boolean,
+	read LowerThan: (self: AptInt, num: AptInt) -> boolean,
+	read LowerEqual: (self: AptInt, num: AptInt) -> boolean,
+	
 	read ToString: (self: AptInt) -> string,
 	read ToNumber: (self: AptInt) -> number,
 	

@@ -13,7 +13,7 @@
 	Indexing is very slow, so you can unroll the loop and index 2 factor limb per 1 self limb
 	For example: a0 only needs to be indexed once for b0 and b1
 	
-	Carry is handled in a seperate loop
+	Product is normalized after
 ]]
 --> TODO: maybe more unroll (3x,4x) could work
 

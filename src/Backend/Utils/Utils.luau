@@ -12,7 +12,8 @@ type IntView = Types.IntView
 
 const floor: (number) -> number = math.floor
 const ceil: (number) -> number = math.ceil
-const max: (number, number) -> number = math.max 
+const max: (number, number) -> number = math.max
+const log10: (number) -> number = math.log10
 const abs: (number) -> number = math.abs
 
 const tinsert: ({{number}}, {number}) -> () = table.insert
@@ -22,6 +23,8 @@ const tmove: ({number}, number, number, number, {number}) -> {number} = table.mo
 const tclear: ({any}) -> () = table.clear
 
 const BASE: number = Constants.BASE
+const RADIX_LEN_CONST: number = Constants.RADIX_LEN_CONST
+
 const ALLOC_MIN_SIZE: number = Constants.ALLOC_MIN_SIZE
 const ALLOC_POOL_SIZE: number = Constants.ALLOC_POOL_SIZE
 const ALLOC_POOL_MAX_ENTRIES: number = Constants.ALLOC_POOL_MAX_ENTRIES
@@ -59,7 +62,7 @@ local function GetLimbsAlloc(size: number): {number}
 		poolSize = #pool
 	end
 
-	if poolSize > 0 then
+	if pool and poolSize > 0 then
 		local extTbl: {number} = pool[poolSize]
 		pool[poolSize] = nil
 
@@ -163,6 +166,24 @@ function Utils.DivByReciprocal(self: IntView, div: number, result: IntView): Int
 	result.viewEnd = quotStart + len
 	Utils.StripLeadingZeros(result)
 	return result
+end
+
+function Utils.DigitsView(self: IntView): number
+	local limbs: {number} = self.limbs
+	local len: number = ViewUtils.Len(self)
+
+	if len == 1 then
+		return floor(log10(limbs[self.viewStart])) + 1
+	end
+
+	--> use the top two instead of top one, just the top one offers innacuracies
+	local topVal: number = limbs[self.viewEnd] * BASE + limbs[self.viewEnd - 1]
+	return floor(log10(topVal) + (len - 2) * RADIX_LEN_CONST) + 1
+end
+
+function Utils.DigitsApt(self: Types.AptInt): number
+	local limbs: {number} = self.limbs
+	return Utils.DigitsView({limbs = limbs, viewStart = 1, viewEnd = #limbs})
 end
 
 return Utils

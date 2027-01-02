@@ -45,15 +45,15 @@ const TOOM3_THRESHOLD: number = Constants.TOOM3_THRESHOLD
 Sqrt.BinarySearchSqrt = require("@self/BinarySearchSqrt")
 Sqrt.NewtonHeronSqrt = require("@self/NewtonHeronSqrt")
 
-local function KaratsubaSqrt(n: {number}): ({number}, {number})
+local function KaratsubaSqrt(n: IntView): (IntView, IntView)
 	-- https://gmplib.org/manual/Square-Root-Algorithm
 	-- https://en.wikipedia.org/wiki/Integer_square_root#Karatsuba_square_root_algorithm
 
 	--> needed here too
-	local limbLen: number = #n
+	local limbLen: number = ViewUtils.Len(n)
 	if limbLen < SQRT_KARATSUBA_THRESHOLD then
-		local isq: {number} = Sqrt.ISqrtLimbs(n)
-		local remainder: {number} = SubLimbs(n, Mul.MulLimbs(isq, isq))
+		local isq: IntView = Sqrt.ISqrtLimbs(n)
+		local remainder: IntView = SubLimbs(n, Mul.MulLimbs(isq, isq))
 		
 		ReturnAlloc(remainder)
 		return isq, remainder
@@ -64,30 +64,30 @@ local function KaratsubaSqrt(n: {number}): ({number}, {number})
 	local m2: number = m*2
 
 	-- s1,r1 = sqrtrem (a3*b + a2)
-	local a3a2: {number} = GetUpper(n, m2) -- m2+1
-	local s1: {number}, r1: {number} = KaratsubaSqrt(a3a2)
+	local a3a2: IntView = GetUpper(n, m2) -- m2+1
+	local s1: IntView, r1: IntView = KaratsubaSqrt(a3a2)
 
-	local a1: {number} = GetSlice(n, m+1, m2) -- takes s2 or q's place, check below
+	local a1: IntView = GetSlice(n, m+1, m2) -- takes s2 or q's place, check below
 
 	--> q,u = divrem (r1*b + a1, 2*s1)
-	local r1b: {number} = AddLimbs(LeftShift(r1, m, true), a1, true)
+	local r1b: IntView = AddLimbs(LeftShift(r1, m, true), a1, true)
 
 	ReturnAlloc(a1) -- free up a1, then ds1 getalloc takes its place
-	local ds1: {number} = AddLimbs(s1, s1)
-	local q: {number}, u: {number} = Div.DivLimbs(r1b, ds1)
+	local ds1: IntView = AddLimbs(s1, s1)
+	local q: IntView, u: IntView = Div.DivLimbs(r1b, ds1)
 
 	ReturnAlloc(r1b); ReturnAlloc(ds1) -- a0 takes ds1
-	local a0: {number} = GetLower(n, m)
+	local a0: IntView = GetLower(n, m)
 
 	-- s=s1*b+q
-	local s: {number} = AddLimbs(LeftShift(s1, m, true), q, true)
+	local s: IntView = AddLimbs(LeftShift(s1, m, true), q, true)
 	-- r=u*b+a0-q^2
-	local r: {number} = AddLimbs(LeftShift(u, m, true), a0, true)
+	local r: IntView = AddLimbs(LeftShift(u, m, true), a0, true)
 	
 	--> return a3a2 such that one step of mullimbs uses it
-	local qLen: number = #q
+	local qLen: number = ViewUtils.Len(q)
 	ReturnAlloc(a3a2)
-	local qSquared: {number} = Mul.MulLimbs(q, q)
+	local qSquared: IntView = Mul.MulLimbs(q, q)
 	
 	local willCorrect: boolean = Cmp.LowerThan(r, qSquared) -- if r will be negative
 	r = SubLimbs(r, qSquared, true)
@@ -95,7 +95,7 @@ local function KaratsubaSqrt(n: {number}): ({number}, {number})
 	
 	--> correct
 	if willCorrect then
-		local s2: {number} = AddLimbs(s, s)
+		local s2: IntView = AddLimbs(s, s)
 		r = Sub.SubInt(AddLimbs(r, s2, true), 1, true)
 		s = Sub.SubInt(s, 1, true)
 		

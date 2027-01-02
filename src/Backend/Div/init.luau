@@ -53,13 +53,13 @@ const BASE_MASK: number = Constants.BASE_MASK
 Div.DivKnuths = require("@self/DivKnuths")
 
 --> BURNIKEL ZIEGLER
-local function DivBZ3n2n(a1: {number}, a2: {number}, a3: {number}, b1: {number}, b2: {number}): 
-	({number}, {number})
+local function DivBZ3n2n(a1: IntView, a2: IntView, a3: IntView,
+						 b1: IntView, b2: IntView): (IntView, IntView)
 
 	--> Algorithm 2 from https://pure.mpg.de/rest/items/item_1819444_4/component/file_2599480/content
-	local n: number = #b2
+	local n: number = ViewUtils.Len(b2)
 
-	local q: {number}, R: {number}, D: {number}, a1a2: {number}
+	local q: IntView, R: IntView, D: IntView, a1a2: IntView
 	if Cmp.LowerThan(a1, b1) then -- step 3a: a1 < b1
 		a1a2 = AddLimbs(LeftShift(a1, n), a2, true)
 		q, R = DivBZ2n1n(a1a2, b1, true)
@@ -84,7 +84,7 @@ local function DivBZ3n2n(a1: {number}, a2: {number}, a3: {number}, b1: {number},
 	
 	--> only do B = if R<D. comparison runs twice but comparison never was slow
 	if Cmp.LowerThan(R, D) then
-		local B: {number} = AddLimbs(LeftShift(b1, n), b2, true) -- [b1, b2]
+		local B: IntView = AddLimbs(LeftShift(b1, n), b2, true) -- [b1, b2]
 		
 		while Cmp.LowerThan(R, D) do
 			Sub.SubInt(q, 1, true)
@@ -96,19 +96,19 @@ local function DivBZ3n2n(a1: {number}, a2: {number}, a3: {number}, b1: {number},
 	return q, R
 end
 
-function DivBZ2n1n(A: {number}, B: {number}, noRet: boolean?): ({number}, {number})
+function DivBZ2n1n(A: IntView, B: IntView): (IntView, IntView)
 	--> this function has to be global because of its use in DivBZ3n2n.
 	--> Algorithm 1 from https://pure.mpg.de/rest/items/item_1819444_4/component/file_2599480/content
 
-	local bLen: number = #B
+	local bLen: number = ViewUtils.Len(B)
 	
-	if #A < bLen then
+	if ViewUtils.Len(A) < bLen then
 		return {}, tclone(A)
 	end
 	
 	--> basecase
 	if bLen % 2 == 1 or bLen < BURNIKEL_THRESHOLD then
-		local q: {number}, r: {number} = Div.DivKnuths(A, B)
+		local q: IntView, r: IntView = Div.DivKnuths(A, B)
 		Utils.StripLeadingZeros(q)
 		return q, r
 	end
@@ -116,24 +116,24 @@ function DivBZ2n1n(A: {number}, B: {number}, noRet: boolean?): ({number}, {numbe
 	local k: number = bLen//2
 
 	--> get a1,a2,a3,a4 and b1,b2, where a=[a1,a2,a3,a4] and b=[b1,b2]
-	local b1: {number}, b2: {number} = ViewUpper(B, k), ViewLower(B, k)
+	local b1: {number}, b2: IntView = ViewUpper(B, k), ViewLower(B, k)
 	
-	local a1: {number}, a2: {number} = ViewSlice(A, 3*k+1, 4*k), ViewSlice(A, 2*k+1, 3*k)
-	local a3: {number} = ViewSlice(A, k+1, 2*k)
+	local a1: IntView, a2: IntView = ViewSlice(A, 3*k+1, 4*k), ViewSlice(A, 2*k+1, 3*k)
+	local a3: IntView = ViewSlice(A, k+1, 2*k)
 
 	--> get q1,R
 	local q1: {number}, r: {number} = DivBZ3n2n(a1, a2, a3, b1, b2)
 	
-	local r1: {number}, r2: {number} = ViewUpper(r, k), ViewLower(r, k)
-	local a4: {number} = ViewLower(A, k)
-	local q2: {number}, S: {number} = DivBZ3n2n(r1, r2, a4, b1, b2)
+	local r1: IntView, r2: IntView = ViewUpper(r, k), ViewLower(r, k)
+	local a4: IntView = ViewLower(A, k)
+	local q2: IntView, S: IntView = DivBZ3n2n(r1, r2, a4, b1, b2)
 
 	--> Q=[q1,q2]
 	local Q: {number} = AddLimbs(LeftShift(q1, k, true), q2, true) -- Q = [q1,q2]
 	return Q, S
 end
 
-local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number})
+local function DivBurnikelZiegler(A: IntView, B: IntView): (IntView, IntView)
 	--> https://pure.mpg.de/rest/items/item_1819444_4/component/file_2599480/content
 	--> https://github.com/leif-ibsen/BigInt/blob/master/Sources/BigInt/BurnikelZiegler.swift
 	--> github.com/tbuktu/bigint/blob/master/src/main/java/java/math/MutableBigInteger.java#L1249
@@ -141,7 +141,7 @@ local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number}
 	--> this was a really horrible algorithm to implement. never again.
 
 	--> 0. s = B length
-	local s: number = #B
+	local s: number = ViewUtils.Len(B)
 
 	--> 1. get m, j and n
 	local m: number = 2^floor(log(s/BURNIKEL_THRESHOLD, 2) + 1)
@@ -154,7 +154,7 @@ local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number}
 	local sigma: number = BASE // (B[s] + 1)
 	local shift: number = n-s
 
-	local bShifted: {number}, aShifted: {number} = Mul.MulByInt(B, sigma), Mul.MulByInt(A, sigma)
+	local bShifted: IntView, aShifted: IntView = Mul.MulByInt(B, sigma), Mul.MulByInt(A, sigma)
 	if shift > 0 then
 		bShifted = LeftShift(bShifted, shift, true)
 		aShifted = LeftShift(aShifted, shift, true)
@@ -167,9 +167,9 @@ local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number}
 	local t: number = max(ceil(r/n), 2)
 
 	--> 6. calculate z
-	local zHi: {number} = ViewSlice(aShifted, (t - 1) * n + 1, t * n)
-	local zLo: {number} = ViewSlice(aShifted, (t - 2) * n + 1, (t - 1) * n)
-	local z: {number} = AddLimbs(LeftShift(zHi, n, true), zLo, true)
+	local zHi: IntView = ViewSlice(aShifted, (t - 1) * n + 1, t * n)
+	local zLo: IntView = ViewSlice(aShifted, (t - 2) * n + 1, (t - 1) * n)
+	local z: IntView = AddLimbs(LeftShift(zHi, n, true), zLo, true)
 
 	--> 7. for i = t - 2, 1 do
 	local quotient: {number} = {}
@@ -177,16 +177,16 @@ local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number}
 		--> get ai1
 		local startIdx: number = (i- 1) * n + 1
 		local endIdx: number = i * n
-		local ai1: {number} = ViewSlice(aShifted, startIdx, endIdx)
+		local ai1: IntView = ViewSlice(aShifted, startIdx, endIdx)
 		
 		--> 8a. qi, ri
-		local qi: {number}, ri: {number} = DivBZ2n1n(z, bShifted)
+		local qi: IntView, ri: IntView = DivBZ2n1n(z, bShifted)
 		quotient = AddLimbs(quotient, LeftShift(qi, i*n, true), true)
 
 		z = AddLimbs(LeftShift(ri, n, true), ai1, true)
 	end
 	
-	local qi: {number}, ri: {number} = DivBZ2n1n(z, bShifted)
+	local qi: IntView, ri: IntView = DivBZ2n1n(z, bShifted)
 	quotient = AddLimbs(quotient, qi, true)
 	z = ri
 	
@@ -194,7 +194,7 @@ local function DivBurnikelZiegler(A: {number}, B: {number}): ({number}, {number}
 	Utils.DivByInt(z, sigma, true)
 	
 	if shift > 0 then
-		local len: number = #z
+		local len: number = ViewUtils.Len(z)
 		
 		if len > shift then
 			tmove(z, shift + 1, len, 1, z)

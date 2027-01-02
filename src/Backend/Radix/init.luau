@@ -27,6 +27,8 @@ const RADIX_CHUNK_POW: number = Constants.RADIX_CHUNK_POW - 1
 const FAST_TOSTRING_THRESHOLD: number = Constants.FAST_TOSTRING_THRESHOLD
 const BASE: number = Constants.BASE
 
+const TEN: IntView = ToView({10})
+
 local powCache: {IntView} = {
 	ToView{10}, ToView{10^2}, ToView{10^3}, ToView{10^4}, ToView{10^5}, ToView{10^6}, ToView{10^7}
 }
@@ -36,7 +38,7 @@ Radix.NaiveToString = require("@self/NaiveToString")
 
 local function PowBase(k: number): IntView
 	if not powCache[k] then
-		powCache[k] = Pow.Pow(ToView{10}, ToView({k}))
+		powCache[k] = Pow.Pow(TEN, ToView({k}))
 	end
 	
 	return powCache[k]

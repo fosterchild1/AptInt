@@ -22,6 +22,7 @@ local Sqrt = require("./Backend/Sqrt")
 local Pow = require("./Backend/Pow")
 local Cmp = require("./Backend/Cmp")
 local Radix = require("./Backend/Radix")
+local Utils = require("./Backend/Utils/Utils")
 local Types = require("./Types")
 
 export type AptInt = Types.AptInt
@@ -58,11 +59,9 @@ local typeConstructors: {[string]: (any) -> ({number}, number)} = {
 	["number"] = function(num: number): ({number}, number)
 		if num == 0 then
 			return {}, 0
-		elseif num == -1 then
-			return {1}, -1
 		end
 
-		local actualSign: number = sign(num)
+		local numSign: number = sign(num)
 		num = floor(abs(num))
 
 		local arr: {number} = {}
@@ -71,7 +70,7 @@ local typeConstructors: {[string]: (any) -> ({number}, number)} = {
 			num //= BASE
 		end
 
-		return arr, actualSign
+		return arr, numSign
 	end,
 
 	["table"] = function(tbl: {any}): ({number}, number)	
@@ -144,7 +143,7 @@ end
 -- Returns an AptInt with its sign flipped.
 function AptInt:Negate(inPlace: boolean): AptInt
 	if inPlace then
-		self.signum = -self.signum
+		self.signum = -(self :: AptInt).signum
 		return self
 	end
 	
@@ -157,12 +156,12 @@ end
 --> ARITHMETIC FUNCTIONS
 -- =====================
 
-AptInt.AddRaw = Intermediate.Add
-AptInt.SubtractRaw = Intermediate.Sub
-AptInt.MultiplyRaw = Intermediate.Mul
-AptInt.DivideRaw = Intermediate.Div
-AptInt.ModRaw = Intermediate.Mod
-AptInt.PowRaw = Intermediate.Pow
+AptInt.Add = Intermediate.Add
+AptInt.Sub = Intermediate.Sub
+AptInt.Mul = Intermediate.Mul
+AptInt.Div = Intermediate.Div
+AptInt.Mod = Intermediate.Mod
+AptInt.Pow = Intermediate.Pow
 AptInt.sqrt = Intermediate.sqrt
 
 -- ==============
@@ -197,7 +196,7 @@ function AptInt:Max(...: AptInt)
 	local max: AptInt = self
 	
 	for _: number, num: AptInt in {...} do
-		if num:LowerThanRaw(max) then continue end
+		if num:LowerThan(max) then continue end
 		max = num
 	end
 	
@@ -209,7 +208,7 @@ function AptInt:Min(...: AptInt)
 	local min: AptInt = self
 
 	for _: number, num: AptInt in {...} do
-		if min:LowerThanRaw(num) then continue end
+		if min:LowerThan(num) then continue end
 		min = num
 	end
 
@@ -220,9 +219,9 @@ end
 --> COMPARISON FUNCTIONS
 -- =====================
 
-AptInt.EqualsRaw = Intermediate.Equals
-AptInt.LowerThanRaw = Intermediate.LowerThan
-AptInt.LowerOrEqualRaw = Intermediate.LowerOrEqual
+AptInt.Equals = Intermediate.Equals
+AptInt.LowerThan = Intermediate.LowerThan
+AptInt.LowerOrEqual = Intermediate.LowerOrEqual
 
 -- ============
 --> METAMETHODS
@@ -238,28 +237,28 @@ AptInt.__add = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument):
 	local term1: AptInt = ArgumentToAptInt(a, "add")
 	local term2: AptInt = ArgumentToAptInt(b, "add")
 
-	return term1:AddRaw(term2)
+	return term1:Add(term2)
 end
 
 AptInt.__sub = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): AptInt
 	local term1: AptInt = ArgumentToAptInt(a, "sub")
 	local term2: AptInt = ArgumentToAptInt(b, "sub")
 
-	return term1:SubtractRaw(term2)
+	return term1:Sub(term2)
 end
 
 AptInt.__mul = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): AptInt
 	local term1: AptInt = ArgumentToAptInt(a, "mul")
 	local term2: AptInt = ArgumentToAptInt(b, "mul")
 
-	return term1:MultiplyRaw(term2)
+	return term1:Mul(term2)
 end
 
 local function divMeta(a: ValidMetamethodArgument, b: ValidMetamethodArgument): AptInt
 	local term1: AptInt = ArgumentToAptInt(a, "div")
 	local term2: AptInt = ArgumentToAptInt(b, "div")
 
-	local quotient: AptInt, _: AptInt = term1:DivideRaw(term2)
+	local quotient: AptInt, _: AptInt = term1:Div(term2)
 	return quotient
 end
 AptInt.__div, AptInt.__idiv = divMeta, divMeta
@@ -268,50 +267,40 @@ AptInt.__mod = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument):
 	local term1: AptInt = ArgumentToAptInt(a, "mod")
 	local term2: AptInt = ArgumentToAptInt(b, "mod")
 
-	return term1:ModRaw(term2)
+	return term1:Mod(term2)
 end
 
 AptInt.__pow = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): AptInt
 	local term1: AptInt = ArgumentToAptInt(a, "pow")
 	local term2: AptInt = ArgumentToAptInt(b, "pow")
 
-	return term1:PowRaw(term2)
+	return term1:Pow(term2)
 end
 
 AptInt.__eq = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): boolean
 	local term1: AptInt = ArgumentToAptInt(a, "compare")
 	local term2: AptInt = ArgumentToAptInt(b, "compare")
 
-	return term1:EqualsRaw(term2)
+	return term1:Equals(term2)
 end
 
 AptInt.__lt = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): boolean
 	local term1: AptInt = ArgumentToAptInt(a, "compare")
 	local term2: AptInt = ArgumentToAptInt(b, "compare")
 
-	return term1:LowerThanRaw(term2)
+	return term1:LowerThan(term2)
 end
 
 AptInt.__le = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): boolean
 	local term1: AptInt = ArgumentToAptInt(a, "compare")
 	local term2: AptInt = ArgumentToAptInt(b, "compare")
 
-	return term1:LowerOrEqualToRaw(term2)
+	return term1:LowerEqual(term2)
 end
 
 AptInt.__len = function(n: AptInt): number
 	if n.signum == 0 then return 0 end
-	
-	local limbs: {number} = n.limbs
-	local len: number = #limbs
-	
-	if len == 1 then
-		return floor(log10(limbs[1])) + 1
-	end
-	
-	--> use the top two instead of top one, just the top one offers innacuracies
-	local topVal: number = limbs[len] * BASE + limbs[len - 1]
-	return floor(log10(topVal) + (len - 2) * RADIX_LEN_CONST) + 1
+	return Utils.DigitsApt(n)
 end
 
 Intermediate.GiveMetatable(AptInt :: any)
