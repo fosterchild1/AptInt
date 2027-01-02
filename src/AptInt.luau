@@ -228,6 +228,12 @@ AptInt.LowerOrEqual = Intermediate.LowerOrEqual
 -- ============
 
 AptInt.__tostring = AptInt.ToString
+AptInt.__concat = function(a: AptInt, b: ValidMetamethodArgument): string
+	local term1: AptInt = ArgumentToAptInt(a, "concat")
+	local term2: AptInt = ArgumentToAptInt(b, "concat")
+
+	return term1:ToString()..term2:ToString()
+end
 
 AptInt.__unm = function(a: AptInt): AptInt
 	return a:Negate()
@@ -236,21 +242,23 @@ end
 AptInt.__add = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): AptInt
 	local term1: AptInt = ArgumentToAptInt(a, "add")
 	local term2: AptInt = ArgumentToAptInt(b, "add")
-
-	return term1:Add(term2)
+	
+	local augend: AptInt = term1:clone()
+	return augend:Add(term2, true)
 end
 
 AptInt.__sub = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): AptInt
 	local term1: AptInt = ArgumentToAptInt(a, "sub")
 	local term2: AptInt = ArgumentToAptInt(b, "sub")
-
-	return term1:Sub(term2)
+	
+	local minuend: AptInt = term1:clone()
+	return minuend:Sub(term2, true)
 end
 
 AptInt.__mul = function(a: ValidMetamethodArgument, b: ValidMetamethodArgument): AptInt
 	local term1: AptInt = ArgumentToAptInt(a, "mul")
 	local term2: AptInt = ArgumentToAptInt(b, "mul")
-
+	
 	return term1:Mul(term2)
 end
 
